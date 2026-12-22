@@ -47,6 +47,17 @@ out (staff, passwords, updates, outside services) are view-only, and all data re
 
 [![Support HelloSquare: buy us a tea](https://img.shields.io/badge/Support_HelloSquare-buy_us_a_tea-ffc928?style=for-the-badge&labelColor=151515)](https://jahidsinha.com/cha/)
 
+## Shops using HelloSquare
+
+| Shop | Website |
+|---|---|
+| The Scented Wash | [shop.smtradevalley.com](https://shop.smtradevalley.com/) |
+| Rihalah | [rihalah.com](https://rihalah.com/) |
+
+These are independent shops; being listed is not a recommendation. Using HelloSquare too?
+[Add your shop](https://github.com/Jahid15/hellosquare/issues/new?template=add-my-shop.yml).
+To have a shop removed, [open an issue](https://github.com/Jahid15/hellosquare/issues/new).
+
 ## What the free version includes
 
 - 🇧🇩 **Built for Bangladesh**: the shop layout Bangladeshi shoppers already know, Bangla and English,
