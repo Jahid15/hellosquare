@@ -49,7 +49,10 @@ it('PAR-001 locks the products first and in one fixed order when an order is pla
 });
 
 it('PAR-002 reads what other orders just saved once it has its turn', function () {
-    expect(DB::selectOne('select @@transaction_isolation as level')->level ?? null)->toBe('READ-COMMITTED');
+    // The name of this setting differs between database versions.
+    $level = DB::select("show variables where variable_name in ('tx_isolation', 'transaction_isolation')")[0]->Value ?? null;
+
+    expect($level)->toBe('READ-COMMITTED');
 })->skip(fn () => ! in_array(DB::connection()->getDriverName(), ['mysql', 'mariadb'], true));
 
 it('PAR-003 asks the shopper to press again when the database is too busy, and saves nothing', function () {

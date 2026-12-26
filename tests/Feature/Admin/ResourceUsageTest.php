@@ -78,6 +78,16 @@ it('RES-007 warns before storage, memory or processor run out', function (array 
     [['load' => 2.4], 'The processor is very busy'],
 ]);
 
+it('RES-013 stays calm while there is still room', function (array $server, string $title, string $alarm) {
+    fakeServer($server);
+
+    Livewire::actingAs(staff(Role::Admin))->test(Resources::class)->assertSee('Your hosting is getting busy')->assertSee($title)->assertDontSee($alarm);
+})->with([
+    [['disk_used_mb' => 34000], 'Storage is filling up', 'Storage is almost full'],
+    [['memory_used_mb' => 1640], 'Memory is getting full', 'Memory is almost full'],
+    [['load' => 1.6], 'The processor is getting busy', 'The processor is very busy'],
+]);
+
 it('RES-008 does not judge a shared server by the load of its neighbours', function () {
     fakeServer(['load' => 40, 'memory_used_mb' => 1990]);
 

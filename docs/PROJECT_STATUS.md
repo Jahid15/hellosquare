@@ -23,6 +23,8 @@
 | 14. Installation, deployment, open-source release | ✅ Done — PR #13, v1.0.0; installer/updater verified on a real 1 GB Alibaba Cloud server (v1.0.1 fixes) |
 
 ## What exists right now
+- 2026-12-26 (1.4.0): **software credit** in the footer or About page, on `/software-licence` and in the generator tag (D-066).
+- 2026-12-22 (1.4.0): **one page head with the Save button** on every admin page that saves (`x-admin.page-head`), and short messages as one growing island in the admin and the shop.
 - **Release 1.3.0 (2026-12-22):** **production check, second round** (orders placed in the same second, abuse limits, permissions sweep, payments that need a review, all shop texts in Bangla) and the **Resource usage** page. See the log.
 - **Release 1.2.1 (2026-12-22):** 1.2.0 plus dependency security updates; README shows screenshots; the demo shop shows an own-AI landing page, view-only.
 - **Release 1.2.0 (2026-12-22):** everything below up to the production check is on `main` and released; 1214 Pest and 37 browser tests pass.

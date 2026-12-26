@@ -24,13 +24,11 @@
     ];
 @endphp
 <div wire:poll.60s style="display:flex;flex-direction:column;gap:20px">
-    <div data-page-head style="display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-end">
-        <h1 class="h1">Resource usage</h1>
-        <div class="seg-tabs" role="group" aria-label="Period">
-            @foreach (R::PERIODS as $key => [$name])
-                <button type="button" wire:click="$set('period', '{{ $key }}')" aria-pressed="{{ $period === $key ? 'true' : 'false' }}">{{ $name }}</button>
-            @endforeach
-        </div>
+    <x-admin.page-head title="Resource usage" :crumbs="['Settings' => null]" form="plan-form" label="Save hosting plan" />
+    <div class="seg-tabs" style="align-self:flex-start" role="group" aria-label="Period">
+        @foreach (R::PERIODS as $key => [$name])
+            <button type="button" wire:click="$set('period', '{{ $key }}')" aria-pressed="{{ $period === $key ? 'true' : 'false' }}">{{ $name }}</button>
+        @endforeach
     </div>
 
     @unless ($schedulerOk)
@@ -143,7 +141,7 @@
                 @endif
             </div>
         </div>
-        <form wire:submit="save" class="card" style="min-width:0">
+        <form id="plan-form" wire:submit="save" class="card" style="min-width:0">
             <div class="card-h">Your hosting plan</div>
             <div style="padding:16px 20px;display:flex;flex-direction:column;gap:16px">
                 <x-admin.settings-field label="Kind of hosting" for="r-hosting" error="hosting">
@@ -156,7 +154,6 @@
                 <x-admin.settings-field label="Storage in your plan (GB)" for="r-disk" error="diskLimit" help="Optional. Write what your host sold you, and this page warns you before it is full.">
                     <input id="r-disk" class="input" type="text" inputmode="decimal" wire:model="diskLimit" placeholder="Example: 20">
                 </x-admin.settings-field>
-                <button type="submit" class="btn btn-primary" style="align-self:flex-start">Save</button>
             </div>
         </form>
     </section>

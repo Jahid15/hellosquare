@@ -79,12 +79,6 @@ class Profile extends Component
         $this->locale = is_string($user->locale) && isset(SiteSettings::LOCALES[$user->locale]) ? $user->locale : (string) config('hellosquare.admin_locale', 'en');
     }
 
-    public function discard(): void
-    {
-        $this->resetErrorBag();
-        $this->fillFromUser();
-    }
-
     public function saveProfile(AuditLogger $audit): void
     {
         $user = auth()->user();
@@ -112,11 +106,14 @@ class Profile extends Component
         $user->save();
         $this->reset('emailPassword');
         $audit->log('profile.updated', $user, $old, $user->only(['name', 'email', 'phone', 'locale']));
-        session()->flash('status', 'Profile saved.');
         // Reload so a new language applies to the whole page.
         if ($oldLocale !== $data['locale']) {
+            session()->flash('status', 'Profile saved.');
             $this->redirectRoute('admin.profile', navigate: true);
+
+            return;
         }
+        $this->dispatch('hs-toast', message: 'Profile saved.');
     }
 
     /** A new photo is saved as soon as it is chosen. */

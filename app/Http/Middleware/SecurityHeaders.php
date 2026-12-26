@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Addons\Hooks;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -17,14 +18,18 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class SecurityHeaders
 {
+    public function __construct(private readonly Hooks $hooks) {}
+
     public function handle(Request $request, Closure $next): Response
     {
         $response = $next($request);
+        $isAdmin = $request->is(config('hellosquare.admin_path'), config('hellosquare.admin_path').'/*');
+        $microphone = $isAdmin && $request->user() && $this->hooks->microphoneAllowed() ? '(self)' : '()';
 
         $response->headers->set('X-Content-Type-Options', 'nosniff');
         $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
-        $response->headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+        $response->headers->set('Permissions-Policy', "camera=(), microphone={$microphone}, geolocation=(), payment=()");
         $response->headers->set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
         // Browsers that visited once over HTTPS never fall back to plain HTTP (stops login phishing on public Wi-Fi).
         if ($request->isSecure()) {
@@ -38,7 +43,7 @@ class SecurityHeaders
             $response->headers->set('Content-Security-Policy', $csp);
         }
 
-        if ($request->is(config('hellosquare.admin_path'), config('hellosquare.admin_path').'/*')) {
+        if ($isAdmin) {
             $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
             $response->headers->set('Cache-Control', 'no-store, private');
         }

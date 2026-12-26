@@ -1047,3 +1047,139 @@ function hsWatchSticky() {
 }
 document.addEventListener('DOMContentLoaded', hsWatchSticky);
 document.addEventListener('livewire:navigated', hsWatchSticky);
+
+/**
+ * hsIsland: the one place where short messages appear, in the admin and in the shop.
+ *  - window event "hs-toast" { message, error } (also dispatched from Livewire),
+ *  - <template data-hs-flash data-message="…">: a message kept for the page that opens after a save,
+ *  - while a Livewire save or publish runs it shows a small turning dot, which then grows into the message.
+ */
+(() => {
+    const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+    const BANG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v7M12 17.5v.01"/></svg>';
+    const DOT = '44px';
+    let box, lead, text, timer, dotTimer, left = 0, startedAt = 0, busy = false, shown = 0;
+
+    function build() {
+        if (box) return;
+        box = document.createElement('div');
+        box.className = 'hs-island';
+        box.setAttribute('role', 'status');
+        box.setAttribute('aria-live', 'polite');
+        box.innerHTML = '<span class="hs-island-lead"></span><span class="hs-island-text"></span>';
+        [lead, text] = box.children;
+        // Outside <body>: Livewire swaps the body when another page opens.
+        document.documentElement.append(box);
+        box.addEventListener('mouseenter', () => { if (timer) { clearTimeout(timer); left -= Date.now() - startedAt; } });
+        box.addEventListener('mouseleave', () => { if (timer) wait(Math.max(left, 800)); });
+        box.addEventListener('click', (e) => { if (!busy && !e.target.closest('a')) hide(); });
+    }
+    function wait(ms) {
+        clearTimeout(timer);
+        left = ms;
+        startedAt = Date.now();
+        timer = setTimeout(hide, ms);
+    }
+    function shrink() {
+        box.classList.remove('wide');
+        box.style.width = box.style.height = DOT;
+    }
+    function hide() {
+        clearTimeout(timer);
+        clearTimeout(dotTimer);
+        timer = null;
+        busy = false;
+        if (!box) return;
+        const wide = box.classList.contains('wide');
+        shrink();
+        timer = setTimeout(() => { timer = null; box.classList.remove('on'); }, wide ? 380 : 0);
+    }
+    function start() {
+        clearTimeout(dotTimer);
+        // A very quick save goes straight to its message, without a flicker of the dot.
+        dotTimer = setTimeout(() => {
+            build();
+            clearTimeout(timer);
+            busy = true;
+            text.textContent = '';
+            lead.className = 'hs-island-lead';
+            lead.innerHTML = '<span class="hs-island-spin"></span>';
+            shrink();
+            box.classList.add('on');
+            timer = setTimeout(hide, 30000);
+        }, 150);
+    }
+    function show(message, error = false) {
+        message = String(message || '').trim();
+        if (!message) return;
+        shown++;
+        build();
+        clearTimeout(timer);
+        clearTimeout(dotTimer);
+        busy = false;
+        lead.className = 'hs-island-lead ' + (error ? 'bad' : 'ok');
+        lead.innerHTML = error ? BANG : TICK;
+        text.style.width = '';
+        text.textContent = message;
+        const link = document.querySelector('template[data-hs-island-link]');
+        if (link && !error) {
+            const a = document.createElement('a');
+            a.href = link.dataset.url;
+            a.textContent = link.dataset.label;
+            text.append(' ', a);
+        }
+        // Measure the final size (long messages take more lines on a phone), then grow from where it is now.
+        const from = [box.offsetWidth, box.offsetHeight];
+        box.style.transition = 'none';
+        box.style.width = 'max-content';
+        const max = parseFloat(getComputedStyle(box).maxWidth) || 560;
+        const room = Math.min(max, window.innerWidth - 24) - 54; // paddings, icon and gap
+        const width = Math.min(text.offsetWidth + 1, room);
+        text.style.width = width + 'px';
+        const height = Math.max(44, text.offsetHeight);
+        box.style.width = from[0] + 'px';
+        box.style.height = from[1] + 'px';
+        void box.offsetWidth;
+        box.style.transition = '';
+        box.classList.add('on', 'wide');
+        box.style.width = width + 54 + 'px';
+        box.style.height = height + 'px';
+        wait(Math.min(9000, Math.max(error ? 4500 : 2600, message.length * 65)));
+    }
+
+    function flash() {
+        const el = document.querySelector('template[data-hs-flash]');
+        if (el) {
+            el.remove(); // read once: going back to this page must not show it again
+            show(el.dataset.message);
+        } else if (busy) {
+            hide();
+        }
+    }
+
+    window.addEventListener('hs-toast', (e) => show(e.detail?.message, !!e.detail?.error));
+    document.addEventListener('DOMContentLoaded', flash);
+    document.addEventListener('livewire:navigated', flash);
+
+    document.addEventListener('livewire:init', () => {
+        window.Livewire.hook('commit', ({ commit, succeed, fail }) => {
+            if (!document.querySelector('.hs .shell') || !(commit.calls || []).some((c) => /^(save|publish)/.test(c.method))) return;
+            const before = shown;
+            start();
+            succeed(({ snapshot, effects }) => {
+                if (effects?.redirect) return; // the message comes with the next page
+                // Another part of the page saves too (event "…-save") and brings the message.
+                const more = (effects?.dispatches || []).some((d) => /-save$/.test(d.name));
+                // Livewire sends the page's own message in the same moment; without one, finish here.
+                setTimeout(() => {
+                    if (shown !== before) return;
+                    let errors = {};
+                    try { errors = (typeof snapshot === 'string' ? JSON.parse(snapshot) : snapshot).memo.errors || {}; } catch { /* no error list */ }
+                    if (Object.keys(errors).length) show('Not saved. Please check the marked fields.', true);
+                    else hide();
+                }, more ? 4000 : 60);
+            });
+            fail(() => { if (shown === before) hide(); });
+        });
+    });
+})();

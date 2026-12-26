@@ -51,6 +51,4 @@
             </x-admin.settings-card>
         </div>
     </div>
-
-    <x-admin.settings-save-bar />
 </form>

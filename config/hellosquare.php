@@ -51,8 +51,20 @@ return [
     // Settings ("footer" or "about"); the credit itself cannot be disabled.
     'attribution' => [
         'text' => 'Powered by HelloSquare',
-        'author' => 'Jahid Ibna Sinha',
+        'author' => 'Jahid Sinha',
+        'author_full' => 'Jahid Ibna Sinha', // the same person's full name
         'url' => 'https://github.com/Jahid15/hellosquare',
+    ],
+
+    // Public address of this shop's own source code (AGPL-3.0 section 13). Needed only when the code was
+    // changed; empty = the official project. Shown on /software-licence.
+    'source_url' => env('HELLOSQUARE_SOURCE_URL', ''),
+
+    // Tells the HelloSquare project this shop is online: its address and version only, once a week
+    // (App\Domain\Updates\ShopReport, described in README.md). Empty url = nothing is sent.
+    'registry' => [
+        'enabled' => (bool) env('HELLOSQUARE_REPORT_SHOP', true),
+        'url' => env('HELLOSQUARE_REGISTRY_URL', 'https://jahidsinha.com/hs/'),
     ],
 
     // Add-ons (docs/ADDONS.md): folders searched for add-ons, and add-ons switched off (slugs).

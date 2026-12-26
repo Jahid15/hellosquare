@@ -1,20 +1,16 @@
 @php
     use App\Domain\Catalog\ProductPageDesign;
-    $chev = '<svg class="i i-sm" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg>';
     $mono = 'font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.5';
     $pageUrl = $product->url();
 @endphp
 <div style="display:flex;flex-direction:column;gap:20px">
-    <nav class="crumb" aria-label="Breadcrumb"><a href="{{ route('admin.dashboard') }}" wire:navigate>Home</a>{!! $chev !!}<a href="{{ route('admin.products.index') }}" wire:navigate>Products</a>{!! $chev !!}@can(\App\Domain\Access\Permission::EditProducts->value)<a href="{{ route('admin.products.edit', $product) }}" wire:navigate>{{ Str::limit($product->name, 40) }}</a>@else<span>{{ Str::limit($product->name, 40) }}</span>@endcan{!! $chev !!}<b>Design page</b></nav>
-    <div data-page-head style="display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-end">
-        <div style="display:flex;flex-direction:column;gap:4px;min-width:0"><h1 class="h1" style="overflow-wrap:anywhere">Design page: {{ $product->name }}</h1></div>
-        <div style="display:flex;gap:12px;flex-wrap:wrap">
-            <a href="{{ $pageUrl }}" target="_blank" rel="noopener" class="btn btn-outline"><x-icon name="external" class="i i-sm" /> View page</a>
-            <button type="submit" form="design-form" class="btn btn-primary" wire:loading.attr="disabled" wire:target="save">Save design</button>
-        </div>
-    </div>
+    @php($editUrl = auth()->user()->can(\App\Domain\Access\Permission::EditProducts->value) ? route('admin.products.edit', $product) : null)
+    <x-admin.page-head :title="'Design page: '.$product->name" here="Design page" :crumbs="['Products' => route('admin.products.index'), Str::limit($product->name, 40) => $editUrl]" form="design-form" label="Save design" :cancel="$editUrl ?? route('admin.products.index')">
+        <x-slot:actions>
+            <a href="{{ $pageUrl }}" target="_blank" rel="noopener" class="btn btn-ghost"><x-icon name="external" class="i i-sm" /> View page</a>
+        </x-slot:actions>
+    </x-admin.page-head>
 
-    @if (session('status'))<div class="banner-note good" role="status">{{ session('status') }}</div>@endif
     @if ($errors->any())<div class="banner-note bad" role="alert"><x-icon name="warning" class="i" /> Please fix the highlighted fields below.</div>@endif
 
     <form id="design-form" wire:submit="save" style="display:flex;flex-direction:column;gap:20px">
@@ -151,7 +147,5 @@
                 </section>
             </div>
         </div>
-
-        <x-admin.settings-save-bar target="save" label="Save design" message="Changes show on the product page right away." />
     </form>
 </div>

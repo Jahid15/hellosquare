@@ -5,8 +5,7 @@
     $trash = '<svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>';
 @endphp
 <div style="display:flex;flex-direction:column;gap:20px">
-    <div data-page-head style="display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-end"><div style="display:flex;flex-direction:column;gap:4px"><h1 class="h1">Create order</h1></div><div style="display:flex;gap:12px;flex-wrap:wrap"></div></div>
-    <nav class="crumb" aria-label="Breadcrumb"><a href="{{ route('admin.orders.index') }}" wire:navigate>Orders</a>{!! $chev !!}<b>Create order</b></nav>
+    <x-admin.page-head title="Create order" :crumbs="['Orders' => route('admin.orders.index')]" form="order-form" label="Create order" saving="Creating…" :cancel="route('admin.orders.index')" />
 
     @if ($error)<div class="banner-note bad" role="alert"><span>{{ $error }}</span></div>@endif
     @if ($fromCheckout)
@@ -21,7 +20,7 @@
         </div>
     @endif
 
-    <form wire:submit="save" class="oc-form">
+    <form id="order-form" wire:submit="save" class="oc-form">
         <div class="oc-col">
             <section class="card"><div class="card-h">Products</div>
                 <div style="padding:20px;display:flex;flex-direction:column;gap:16px">
@@ -98,8 +97,6 @@
                     @if ($canConfirm)
                         <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" class="cb" wire:model="markConfirmed"><span>Mark as confirmed</span></label>
                     @endif
-                    <button type="submit" class="btn btn-primary" wire:loading.attr="disabled" wire:target="save"><span wire:loading.remove wire:target="save">Create order</span><span wire:loading wire:target="save">Creating…</span></button>
-                    <a href="{{ route('admin.orders.index') }}" wire:navigate class="btn btn-ghost">Cancel</a>
                 </div>
             </section>
 

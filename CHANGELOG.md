@@ -4,6 +4,28 @@ All notable changes are documented here. Format: [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-26
+
+### Added
+- "Software & licence" page (`/software-licence`) with the credit, the licence and the source code link, listed in the sitemap. Shops that run changed code can link to their own source with `HELLOSQUARE_SOURCE_URL`.
+- A live shop tells the HelloSquare project its web address and version once a week, nothing else (README, "What your shop tells the project"). Off with `HELLOSQUARE_REPORT_SHOP=false`.
+- `/llms.txt`, `/robots.txt` (as a comment), the new `/humans.txt` and the agent API credit the software and its author.
+- Public pages name the software in the standard `generator` tag (no version number).
+- Add-ons can ask for the microphone on admin pages (`Hooks::microphone()`); it stays blocked everywhere else.
+
+### Changed
+- The credit reads "Powered by HelloSquare, by Jahid Sinha". Shops that show the earlier wording are fine.
+- Every admin page that saves has one page head with the Save button at the top. Order management has one Save for the whole page.
+- Short messages ("Product saved", "Added to cart") appear as one small dark island at the top, in the admin and the shop.
+
+### Fixed
+- Choosing "On the About Us page" for the credit removed it from the footer without showing it on the About page. It now shows there, and stays in the footer when there is no published About page.
+- Messages on the order page, customer notes, profile and product page design appeared one page too late.
+- Landing pages: a block or hero with the dark background turned white with white text.
+
+### Security
+- Updated a sign-in library (passkeys) to its fixed version (dependency advisory).
+
 ## [1.3.0] - 2026-12-22
 
 ### Added

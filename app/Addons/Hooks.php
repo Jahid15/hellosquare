@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\View;
  *  - permission(): extra permissions (roles editor, Super Admin, default roles)
  *  - menuItem():   sidebar items, in any sidebar group (e.g. null for the top group, or "Settings")
  *  - slot():       a view rendered at a named place in core pages with @addons('slot.name', [...])
+ *  - microphone(): who may use the microphone on admin pages (blocked everywhere otherwise)
  *  - landingTemplate(), printDesign(): more landing-page templates and invoice/sticker designs
  *
  * Slots in the core: admin.body.end (admin layout), order.show.calls (order page, $order).
@@ -27,6 +28,9 @@ final class Hooks
 
     /** @var array<string, list<array{view: string, data: ?Closure}>> */
     private array $slots = [];
+
+    /** @var list<Closure(): bool> */
+    private array $microphone = [];
 
     /** @var array<string, array<string, mixed>> */
     private array $landingTemplates = [];
@@ -99,6 +103,28 @@ final class Hooks
         }
 
         return $html;
+    }
+
+    /**
+     * Browsers get "no microphone" on every page. An add-on that needs it (a phone) says here when the
+     * signed-in person may use it; it then opens on admin pages only, for this site only.
+     *
+     * @param  Closure(): bool  $allowed
+     */
+    public function microphone(Closure $allowed): void
+    {
+        $this->microphone[] = $allowed;
+    }
+
+    public function microphoneAllowed(): bool
+    {
+        foreach ($this->microphone as $allowed) {
+            if ($allowed()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** @param  array<string, mixed>  $template  same format as LandingTemplates::all() entries */

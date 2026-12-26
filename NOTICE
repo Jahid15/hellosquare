@@ -1,5 +1,5 @@
 HelloSquare
-Copyright (C) 2026 Jahid Ibna Sinha
+Copyright (C) 2026 Jahid Ibna Sinha (Jahid Sinha)
 Project home: https://github.com/Jahid15/hellosquare
 
 This program is free software: you can redistribute it and/or modify it under
@@ -19,14 +19,19 @@ Every website, store or application that is built on, or derived from, this
 program and is made available to the public must keep a visible credit that
 identifies HelloSquare and its author, for example:
 
-    Powered by HelloSquare, by Jahid Ibna Sinha
+    Powered by HelloSquare, by Jahid Sinha
 
 linking to the project home above (or to another URL the author publishes for
 the project). The credit may be small and may be placed in the site footer, on
 an "About" page, or in another place reasonably visible to visitors. Its
 wording, size, style and placement may be adapted to the site's design, as long
 as it stays visible and identifies HelloSquare and its author. HelloSquare shows
-this credit by default; do not remove it.
+this credit by default; do not remove it. "Jahid Sinha" and "Jahid Ibna Sinha" are
+the same author; a credit with either name is fine.
+
+HelloSquare shows the credit in the site footer or on the About page, on the page
+/software-licence, in the "generator" tag of its public pages, and in the files for
+crawlers and AI assistants (/llms.txt, /robots.txt, /humans.txt, /agent/v1).
 
 
 SOURCE CODE FOR VISITORS (AGPL-3.0 section 13)

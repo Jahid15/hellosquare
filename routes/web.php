@@ -44,9 +44,12 @@ Route::get('/category/{category:slug}', [CategoryController::class, 'show'])->na
 Route::get('/products/{slug}.md', [SeoController::class, 'productMarkdown'])->where('slug', '[^/]+?')->middleware('throttle:120,1,web.products.markdown')->name('products.markdown');
 Route::get('/products/{slug}', [ProductController::class, 'show'])->name('products.show');
 Route::get('/robots.txt', [SeoController::class, 'robots'])->name('seo.robots');
+Route::get('/humans.txt', [SeoController::class, 'humans'])->name('seo.humans');
 Route::get('/llms.txt', [SeoController::class, 'llms'])->name('seo.llms');
 Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('seo.sitemap');
 Route::get('/feeds/products.xml', [SeoController::class, 'productFeed'])->middleware('throttle:30,1,web.seo.product-feed')->name('seo.product-feed');
+// Names the software, its licence and its source code (NOTICE, AGPL-3.0 sections 7(b) and 13): required.
+Route::view('/software-licence', 'storefront.software-licence')->name('software-licence');
 Route::get('/pages/{slug}', [PageController::class, 'show'])->name('pages.show');
 Route::get('/search', SearchController::class)->middleware('throttle:60,1,web.search')->name('search');
 Route::get('/search/suggest', [SearchController::class, 'suggest'])->middleware('throttle:120,1,web.search.suggest')->name('search.suggest');

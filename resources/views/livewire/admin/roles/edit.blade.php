@@ -1,6 +1,5 @@
 <div style="display:flex;flex-direction:column;gap:20px">
-    <div data-page-head style="display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-end"><div style="display:flex;flex-direction:column;gap:4px"><h1 class="h1">Edit role: {{ $label }}</h1></div><div style="display:flex;gap:12px;flex-wrap:wrap"><a href="{{ route('admin.roles.index') }}" wire:navigate class="btn btn-ghost">Cancel</a>@unless ($ownRole)<button type="submit" form="role-form" class="btn btn-primary" wire:loading.attr="disabled" wire:target="save">Save role</button>@endunless</div></div>
-    <nav class="crumb" aria-label="Breadcrumb"><a href="{{ route('admin.roles.index') }}" wire:navigate>Roles &amp; permissions</a><svg class="i i-sm" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg><b aria-current="page">{{ $label }}</b></nav>
+    <x-admin.page-head :title="'Edit role: '.$label" :here="$label" :crumbs="['Roles & permissions' => route('admin.roles.index')]" :form="$ownRole ? null : 'role-form'" label="Save role" :cancel="route('admin.roles.index')" />
 
     @if ($ownRole)
         <div class="banner-note warn" role="note"><x-icon name="lock" class="i" /> <span>You belong to this role, so you cannot change it. Ask a Super Admin.</span></div>

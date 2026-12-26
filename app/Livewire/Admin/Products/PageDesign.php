@@ -181,7 +181,7 @@ class PageDesign extends Component
         $this->css = $design['css'];
         $this->pageCss = $design['page_css'];
 
-        session()->flash('status', $removed
+        $this->dispatch('hs-toast', message: $removed
             ? 'Design saved. Some code was removed for safety (scripts, forms, <style> tags or embeds from other sites). Put CSS in the CSS boxes.'
             : 'Design saved.');
     }

@@ -1,17 +1,12 @@
 @php use App\Domain\Content\Models\Page; @endphp
-<form wire:submit="save" style="display:flex;flex-direction:column;gap:20px">
-    <div data-page-head style="display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-end">
-        <div style="display:flex;flex-direction:column;gap:4px;min-width:0">
-            <a href="{{ route('admin.content.pages') }}" wire:navigate class="k" style="display:inline-flex;align-items:center;gap:4px"><x-icon name="chevron-left" class="i-sm" /> Pages</a>
-            <h1 class="h1" style="overflow:hidden;text-overflow:ellipsis">{{ $pageId ? ($title ?: 'Untitled page') : 'New page' }}</h1>
-        </div>
-        <div style="display:flex;gap:12px;flex-wrap:wrap">
-            @if ($pageId)
-                <a href="{{ route('pages.show', $slug) }}" target="_blank" rel="noopener" class="btn btn-outline"><x-icon name="external" class="i" /> View</a>
-            @endif
-            <button type="submit" class="btn btn-primary" wire:loading.attr="disabled" wire:target="save">Save page</button>
-        </div>
-    </div>
+<form id="page-form" wire:submit="save" style="display:flex;flex-direction:column;gap:20px">
+    <x-admin.page-head :title="$pageId ? ($title ?: 'Untitled page') : 'New page'" :crumbs="['Pages' => route('admin.content.pages')]" form="page-form" label="Save page" :cancel="route('admin.content.pages')">
+        @if ($pageId)
+            <x-slot:actions>
+                <a href="{{ route('pages.show', $slug) }}" target="_blank" rel="noopener" class="btn btn-ghost"><x-icon name="external" class="i i-sm" /> View page</a>
+            </x-slot:actions>
+        @endif
+    </x-admin.page-head>
 
     <div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start">
         {{-- Writing area --}}

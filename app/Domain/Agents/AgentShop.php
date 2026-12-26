@@ -11,6 +11,7 @@ use App\Domain\Checkout\Actions\PlaceOrder;
 use App\Domain\Checkout\CheckoutException;
 use App\Domain\Checkout\Data\OrderRequest;
 use App\Domain\Checkout\OrderLimits;
+use App\Domain\Content\SoftwareCredit;
 use App\Domain\Fraud\OtpException;
 use App\Domain\Fraud\OtpService;
 use App\Domain\Fraud\RiskEngine;
@@ -83,6 +84,7 @@ class AgentShop
             'ordering' => self::ordersEnabled()
                 ? 'An agent may place a cash-on-delivery order for a real person who asked for it. Read the final total to the person and get their yes first. The shop may phone the customer to confirm before sending the parcel.'
                 : 'Ordering through this API is switched off. Send the person to the product page to order.',
+            'software' => SoftwareCredit::forMachines(), // NOTICE: required, do not remove
             'links' => [
                 'products' => route('agent.products'),
                 'delivery_areas' => route('agent.areas'),

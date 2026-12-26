@@ -17,7 +17,8 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 
-const TG_TOKEN = '123456789:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsawQ';
+// Made up: passes our format check, but is deliberately not the shape of a real bot token.
+const TG_TOKEN = '12345:fake_token_for_tests_only_not_a_real_bot';
 
 beforeEach(function () {
     $this->seed(LocationSeeder::class);

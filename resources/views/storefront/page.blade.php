@@ -12,5 +12,9 @@
         <div class="mt-6 space-y-3 leading-relaxed text-stone-700 [&_a]:text-brand [&_a]:underline [&_h3]:mt-6 [&_h3]:text-lg [&_h3]:font-semibold [&_h3]:text-stone-900 [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6">
             {!! $page->renderedBody() !!}
         </div>
+        {{-- Licence attribution (NOTICE, AGPL-3.0 section 7(b)): required, do not remove. --}}
+        @if ($page->slug === \App\Domain\Content\SoftwareCredit::ABOUT_SLUG)
+            <x-attribution class="mt-10 text-sm text-stone-500" />
+        @endif
     </div>
 </x-layouts.store>

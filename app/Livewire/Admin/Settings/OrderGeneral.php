@@ -6,11 +6,12 @@ use App\Domain\Access\AuditLogger;
 use App\Domain\Access\Permission as P;
 use App\Domain\Settings\SettingsRepository;
 use Illuminate\Contracts\View\View;
+use Livewire\Attributes\On;
 use Livewire\Component;
 
 /**
  * General order settings shown at the top of Settings → Order management
- * (the EcomDrive connection below it has its own permission and its own Save).
+ * (the EcomDrive connection below it has its own permission; the page's one Save button saves both).
  */
 class OrderGeneral extends Component
 {
@@ -22,7 +23,23 @@ class OrderGeneral extends Component
         $this->orderPrefix = (string) $settings->get('orders.number_prefix', 'HS');
     }
 
+    /** The page's Save button (OrderManagement::saveAll). Quiet when that page already has something to say. */
+    #[On('order-settings-save')]
+    public function saveWithPage(SettingsRepository $settings, AuditLogger $audit, bool $quiet = false): void
+    {
+        $this->persist($settings, $audit);
+        if (! $quiet) {
+            $this->dispatch('hs-toast', message: 'Order management saved.');
+        }
+    }
+
     public function save(SettingsRepository $settings, AuditLogger $audit): void
+    {
+        $this->persist($settings, $audit);
+        $this->dispatch('hs-toast', message: 'Order settings saved.');
+    }
+
+    private function persist(SettingsRepository $settings, AuditLogger $audit): void
     {
         $this->authorize(P::ManageSettings->value);
         $this->orderPrefix = strtoupper(trim($this->orderPrefix));
@@ -34,7 +51,6 @@ class OrderGeneral extends Component
         $old = (string) $settings->get('orders.number_prefix', 'HS');
         $settings->set('orders.number_prefix', $this->orderPrefix);
         $audit->log('settings.orders_updated', null, ['number_prefix' => $old], ['number_prefix' => $this->orderPrefix]);
-        $this->dispatch('hs-toast', message: 'Order settings saved.');
     }
 
     public function render(): View

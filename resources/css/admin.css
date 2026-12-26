@@ -348,8 +348,6 @@
 .hs .modal-bg { position: fixed; inset: 0; background: rgba(2, 6, 29, .6); display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 24px; z-index: 60; overflow-y: auto; }
 .hs .modal { width: 100%; max-width: 520px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--pop-shadow); }
 .hs .modal-lg { max-width: 760px; }
-.hs .toast { position: fixed; right: 20px; bottom: 20px; z-index: 70; display: flex; align-items: center; gap: 10px; max-width: 420px; padding: 12px 16px; border-radius: 10px; background: var(--ink); color: var(--surface); box-shadow: var(--pop-shadow); font-size: 14px; }
-.hs .toast.bad { background: var(--bad); color: #fff; }
 .hs .pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
 }
 
@@ -773,7 +771,7 @@ html.hs.dark { --link: #8EA2FF; --active: #303338; }
   .hs .oc-rec-h .btn { margin-left: auto; }
   @media (min-width: 1100px) {
     .hs .oc-form { grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); }
-    .hs .oc-form > .oc-col:last-child { position: sticky; top: 84px; }
+    .hs .oc-form > .oc-col:last-child { position: sticky; top: calc(var(--hs-topbar-h, 68px) + var(--hs-head-h, 0px) + 16px); }
   }
   @media (max-width: 699px) {
     .hs .oc-rec-h .btn { margin-left: 0; width: 100%; justify-content: center; }
@@ -836,7 +834,7 @@ html.hs.dark { --link: #8EA2FF; --active: #303338; }
 }
 @media (min-width: 1440px) {
   .hs .lpb { grid-template-columns: 270px minmax(0, 1fr) 400px; }
-  .hs .lpb-preview { grid-column: auto; position: sticky; top: 84px; }
+  .hs .lpb-preview { grid-column: auto; position: sticky; top: calc(var(--hs-topbar-h, 68px) + var(--hs-head-h, 0px) + 16px); }
   .hs .lpb-frame-box { height: calc(100vh - 210px); min-height: 520px; }
 }
 @media (hover: none) { .hs .lpb-desk { display: none; } .hs .lpb-tile { cursor: pointer; } }
@@ -845,12 +843,15 @@ html.hs.dark { --link: #8EA2FF; --active: #303338; }
   .hs .lpb-frame-box { height: 560px; }
 }
 
-/* Sticky page head (product form): title + Save buttons stay under the top bar while the page scrolls.
+/* Sticky page head (x-admin.page-head, every page that saves): title + Save buttons stay under the top bar while the page scrolls.
    Side columns marked .sticky-col stay beside the cards once the layout has room for them (container query on
    .sticky-cols), so on phones and narrow tablets nothing covers the cards. Heights come from app.js
    (--hs-topbar-h, --hs-head-h). */
 .hs .sticky-head { position: sticky; top: var(--hs-topbar-h, 0px); z-index: 20; margin: -12px -24px 0; padding: 8px 24px; background: var(--bg); border-bottom: 1px solid var(--line); }
-.hs .sticky-head .h1 { font-size: 22px; line-height: 1.2; }
+.hs .sticky-head .h1 { font-size: 22px; line-height: 1.2; flex: 0 1 auto; min-width: 0; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hs .sticky-head-row { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+.hs .sticky-head-acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; margin-left: auto; min-width: 0; }
+.hs .btn-draft { color: var(--good-ink); }
 .hs .sticky-cols { container-type: inline-size; }
 @container (min-width: 800px) {
   .hs .sticky-col.at-800 { position: sticky; top: calc(var(--hs-topbar-h, 0px) + var(--hs-head-h, 0px) + 16px); max-height: calc(100dvh - var(--hs-topbar-h, 0px) - var(--hs-head-h, 0px) - 32px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }

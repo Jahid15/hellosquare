@@ -35,6 +35,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+    <x-generator />
     <title>{{ $page->seo_title ?: $page->title }} | {{ $siteName }}</title>
     <meta name="description" content="{{ $page->seo_description }}">
     @if ($preview)<meta name="robots" content="noindex">@endif
@@ -100,6 +101,7 @@
 
 <footer class="mt-12 border-t border-stone-200 bg-stone-50 py-6 text-center text-xs text-stone-500">
     <p>© {{ date('Y') }} {{ settings('business.name') }} @if ($phone)· {{ $phone }}@endif</p>
+    {{-- Licence attribution (NOTICE, AGPL-3.0 section 7(b)): required, do not remove. --}}
     <x-attribution class="mt-1 text-stone-400" />
 </footer>
 

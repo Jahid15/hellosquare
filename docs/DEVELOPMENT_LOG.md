@@ -2,6 +2,32 @@
 
 Newest entries at the top.
 
+## 2026-12-26 — Software credit in more places (D-066)
+- Fixed: "On the About Us page" removed the credit from the footer and showed it nowhere on the shop. It now shows on the
+  About page, and stays in the footer when there is no published About page.
+- New `/software-licence` page, `generator` tag on public pages, author name "Jahid Sinha", `HELLOSQUARE_SOURCE_URL`.
+- `hellosquare:report-shop` (D-067): address and version to the project, weekly. The receiver is jahidsinha.com/hs/.
+- Tests in SoftwareCreditTest and ShopReportTest.
+
+## 2026-12-22 — Short messages as a growing island, in the admin and the shop
+- One place draws every short message (`hsIsland` in `app.js`, `resources/css/island.css`): a dark dot turns while a save
+  runs, grows into the message, then shrinks away. It replaces the green box, the corner pop-up and the shop's green bar.
+  Chosen by the owner from ten styles.
+- A save refused because of a wrong field now says "Not saved. Please check the marked fields."
+- Fixed: messages on the order page (status, payment, courier, assignment), customer notes, profile and product page
+  design were kept for the next page instead of being shown at once. Rule: flash only with a redirect (`MessagesTest`).
+- Tests: `MessagesTest`, `tests/Browser/island.spec.js`.
+
+## 2026-12-22 — One page head with the Save button on every page
+- New `x-admin.page-head`: breadcrumb, then a slim row that stays under the top bar with title, status, extra buttons,
+  Cancel or Discard, and the main button. Used by the product form, product page design, create / edit order, employee,
+  role, profile, landing pages, content pages, every settings page, Updates and Resource usage. The bottom save bar and
+  the buttons at the end of these pages are gone; `x-admin.settings-save-bar` stays only for installed add-ons.
+- Order management has one Save for the EcomDrive connection and the general order settings (`saveAll`). A failed
+  connection is said in the short message, and the general settings are still saved.
+- Small separate jobs keep their own button in their card: change password, add a courier login, custom CSS, pop-ups.
+- Tests: `PageHeadTest`.
+
 ## 2026-12-22 — Production check, second round: parallel orders, limits, permissions sweep, Resource usage
 - **Parallel orders.** `PlaceOrder` locks the products first (by id), then the customer, then the coupon, retries up
   to five times and answers "the shop is very busy" if every try lost its turn. Database connections use READ

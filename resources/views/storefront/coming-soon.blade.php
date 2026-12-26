@@ -5,6 +5,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+    <x-generator />
     <title>{{ $name }}</title>
     <meta name="robots" content="noindex">
     <meta name="description" content="{{ settings('business.tagline') }}">
@@ -31,9 +32,8 @@
 </main>
 <footer class="border-t border-stone-200 px-6 py-5 text-center text-stone-500">
     <p class="text-xs">© {{ date('Y') }} {{ settings('business.name') }}</p>
-    @if (settings('business.attribution_placement', 'footer') === 'footer')
-        <x-attribution class="mt-1 text-stone-400" />
-    @endif
+    {{-- Licence attribution (NOTICE, AGPL-3.0 section 7(b)): required. Always here: no other page is open now. --}}
+    <x-attribution class="mt-1 text-stone-400" />
 </footer>
 </body>
 </html>

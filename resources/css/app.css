@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import './admin.css';
+@import './island.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
@@ -350,6 +351,8 @@
     --color-stone-200: rgb(255 255 255 / .25);
     --color-brand-700: #fff;
 }
+/* The dark background itself stays dark: --color-stone-900 is the text colour (white) in here. */
+.lp-dark.bg-stone-900 { background-color: #1c1917; }
 .lp-dark .bg-white, .lp-dark .bg-stone-50, .lp-ink .bg-white, .lp-ink .bg-stone-50 {
     color: oklch(21.6% 0.006 56.043);
     --color-stone-900: oklch(21.6% 0.006 56.043);

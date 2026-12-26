@@ -33,25 +33,17 @@
     $xIcon = '<svg class="i i-sm" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>';
 @endphp
 <div style="display:flex;flex-direction:column;gap:20px">
-    <nav class="crumb" aria-label="Breadcrumb"><a href="{{ route('admin.dashboard') }}" wire:navigate>Home</a>{!! $chev !!}<a href="{{ route('admin.products.index') }}" wire:navigate>Products</a>{!! $chev !!}<b>{{ $title }}</b></nav>
-    {{-- Sticky head (owner, 2026-12-15): one slim row — title, completion and the Save buttons stay under the top bar while the cards scroll. --}}
-    <div data-page-head class="sticky-head">
-        <div style="display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between">
-            <h1 class="h1">{{ $title }}</h1>
-            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-left:auto;min-width:0">
-                <span style="display:inline-flex;align-items:center;gap:8px;min-width:0" @if ($completion['missing']) title="Still missing: {{ implode(', ', $completion['missing']) }}" @endif>
-                    <span class="sub hide-phone">Completion</span><span class="chip {{ $completion['percent'] === 100 ? 'c-delivered' : 'c-confirmed' }}">{{ $completion['percent'] }}%</span>
-                    @if ($completion['missing'])<span class="help hide-phone" style="max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Missing: {{ implode(', ', $completion['missing']) }}</span>@endif
-                </span>
-                <button type="button" wire:click="saveDraft" class="btn btn-ghost" style="color:var(--good-ink)" wire:loading.attr="disabled" wire:target="save,saveDraft,publish,uploads">Save as draft</button>
-                <a href="{{ route('admin.products.index') }}" wire:navigate class="btn btn-outline hide-phone">Cancel</a>
-                <button type="button" wire:click="{{ $primaryAction }}" class="btn btn-primary" wire:loading.attr="disabled" wire:target="save,saveDraft,publish,uploads">
-                    <span wire:loading.remove wire:target="save,saveDraft,publish">{{ $primaryLabel }}</span>
-                    <span wire:loading wire:target="save,saveDraft,publish">Saving…</span>
-                </button>
-            </div>
-        </div>
-    </div>
+    <x-admin.page-head :title="$title" :crumbs="['Products' => route('admin.products.index')]" :click="$primaryAction" target="save,saveDraft,publish,uploads" :label="$primaryLabel" :cancel="route('admin.products.index')">
+        <x-slot:status>
+            <span style="display:inline-flex;align-items:center;gap:8px;min-width:0" @if ($completion['missing']) title="Still missing: {{ implode(', ', $completion['missing']) }}" @endif>
+                <span class="sub hide-phone">Completion</span><span class="chip {{ $completion['percent'] === 100 ? 'c-delivered' : 'c-confirmed' }}">{{ $completion['percent'] }}%</span>
+                @if ($completion['missing'])<span class="help hide-phone" style="max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Missing: {{ implode(', ', $completion['missing']) }}</span>@endif
+            </span>
+        </x-slot:status>
+        <x-slot:actions>
+            <button type="button" wire:click="saveDraft" class="btn btn-ghost btn-draft" wire:loading.attr="disabled" wire:target="save,saveDraft,publish,uploads">Save as draft</button>
+        </x-slot:actions>
+    </x-admin.page-head>
 
     @error('general')<div class="banner-note bad" role="alert">{{ $message }}</div>@enderror
     @if ($errors->any() && ! $errors->has('general'))

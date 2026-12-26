@@ -1,4 +1,5 @@
-{{-- Bottom bar of every settings page, as in the design: "Changes apply to your shop right away. [Discard] [Save changes]".
+{{-- Kept for installed add-ons only; pages use x-admin.page-head, which has Save at the top.
+     Bottom bar: "Changes apply to your shop right away. [Discard] [Save changes]".
      It sticks to the bottom of the screen while a long page scrolls (.save-bar), so Save is always in reach.
      Put it inside the <form wire:submit="…">. Discard reloads the saved values from the server. --}}
 @props(['target' => 'save', 'message' => 'Changes apply to your shop right away.', 'label' => 'Save changes'])

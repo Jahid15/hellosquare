@@ -435,3 +435,17 @@ refuses every action of it. What remains possible: a design can make its own two
 form still shows), and words on the page are the owner's responsibility. Animations and slideshows are run by the shop's own small
 script (`data-animate`), not by the design. A file with problems is not saved; the owner gets the list in plain words
 and a ready message to send to their AI.
+
+**D-066 — The software credit stands in several open places; no lock** (2026-12-26, asked by owner)
+The credit reads "Powered by HelloSquare, by Jahid Sinha"; the copyright line keeps the full legal name. It stands in the
+footer or on the About page, on `/software-licence` (credit, licence, source code; a fixed page listed in the sitemap
+only, not in menus or the admin) and in the `generator`
+tag of public pages, without a version number, and as one sentence in `/llms.txt`, `/robots.txt`, `/humans.txt` and `/agent/v1`. All of it is listed in `NOTICE`. Not built, on purpose: hidden text
+(against search engine rules, it would hurt the shops), code that stops a shop or hides what it does, and text meant to
+mislead AI tools. AGPL-3.0 lets anyone change the code, so a lock would not hold and would only harm honest shops.
+
+**D-067 — A shop tells the project it is online** (2026-12-26, asked by owner)
+On by default, no question in setup. Sent: the public address and the version. Never sent: anything about orders,
+customers, staff or settings. Only production shops on a public https address; at most once a week per address and version;
+failures are ignored. It is described in README and INSTALLATION and can be switched off in `.env`, because a report nobody
+is told about would cost the project its users' trust.

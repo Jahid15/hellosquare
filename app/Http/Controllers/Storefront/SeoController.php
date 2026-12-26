@@ -6,6 +6,7 @@ use App\Domain\Agents\AgentShop;
 use App\Domain\Catalog\Models\Category;
 use App\Domain\Catalog\Models\Product;
 use App\Domain\Content\Models\Page;
+use App\Domain\Content\SoftwareCredit;
 use App\Domain\Landing\Models\LandingPage;
 use App\Domain\Settings\AppMode;
 use App\Domain\Support\CanonicalUrl;
@@ -29,7 +30,7 @@ class SeoController extends Controller
 
     public function robots(): Response
     {
-        $lines = ['User-agent: *'];
+        $lines = ['# '.SoftwareCredit::forMachines(), '', 'User-agent: *'];
         // Demo shops must never appear in search results; owners can also switch indexing off
         // (Settings → Website & domain), e.g. while the shop is being set up.
         if (AppMode::isDemo() || ! settings('seo.allow_indexing', true)) {
@@ -118,6 +119,12 @@ class SeoController extends Controller
             $out[] = '## Optional';
             $out[] = $line('Sitemap', route('seo.sitemap'));
             $out[] = $line('Product feed (XML)', route('seo.product-feed'));
+            $out[] = '';
+
+            // Licence attribution (NOTICE, AGPL-3.0 section 7(b)): required, do not remove.
+            $out[] = '## Software';
+            $out[] = SoftwareCredit::forMachines();
+            $out[] = $line('Software and licence', route('software-licence'));
 
             return implode("\n", $out)."\n";
         }));
@@ -189,11 +196,18 @@ class SeoController extends Controller
         return rtrim(rtrim(number_format($poisha / 100, 2, '.', ''), '0'), '.');
     }
 
+    /** /humans.txt (humanstxt.org): who made the software. Licence attribution (NOTICE): required, do not remove. */
+    public function humans(): Response
+    {
+        return response("/* SOFTWARE */\n".SoftwareCredit::forMachines()."\n".SoftwareCredit::line()."\n", 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
+    }
+
     public function sitemap(): Response
     {
         // Cached for every visitor, so links use the saved shop address, not this request's Host name.
         $xml = Cache::remember('seo.sitemap', self::CACHE_TTL, fn () => CanonicalUrl::during(function () {
-            $urls = [['loc' => route('home'), 'lastmod' => null], ['loc' => route('shop'), 'lastmod' => null]];
+            $urls = [['loc' => route('home'), 'lastmod' => null], ['loc' => route('shop'), 'lastmod' => null],
+                ['loc' => route('software-licence'), 'lastmod' => null]];
 
             Category::query()->active()->orderBy('id')->get(['slug', 'updated_at'])
                 ->each(function ($c) use (&$urls) {

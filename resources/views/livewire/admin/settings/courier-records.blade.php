@@ -2,7 +2,7 @@
     $svg = 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
 @endphp
 <div style="display:flex;flex-direction:column;gap:20px">
-    <div data-page-head style="display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-end"><div style="display:flex;flex-direction:column;gap:4px"><h1 class="h1">Courier records</h1></div><div style="display:flex;gap:12px;flex-wrap:wrap"></div></div>
+    <x-admin.page-head title="Courier records" :crumbs="['Settings' => null]" form="settings-form" target="saveMore" discard />
 
     @if ($parcels)
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px">
@@ -120,7 +120,7 @@
         </div>
     </div>
 
-    <form wire:submit="saveMore" style="display:flex;flex-direction:column;gap:20px">
+    <form id="settings-form" wire:submit="saveMore" style="display:flex;flex-direction:column;gap:20px">
         <x-admin.settings-card title="More settings">
             <x-admin.settings-field label="Keep saved answers for (days)" for="cacheDays" error="cacheDays" help="Suggested: {{ \App\Domain\Fraud\CourierHistoryService::DEFAULT_CACHE_DAYS }}. After that the answer is deleted automatically.">
                 <input id="cacheDays" type="text" inputmode="numeric" wire:model="cacheDays" class="input" style="max-width:140px">
@@ -130,6 +130,5 @@
                 @if ($demo)<x-admin.settings-switch label="Use demo courier data" help="Demo mode only." wire:model="mockEnabled" />@endif
             </div>
         </x-admin.settings-card>
-        <x-admin.settings-save-bar target="saveMore" />
     </form>
 </div>

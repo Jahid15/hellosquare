@@ -3,7 +3,7 @@
     $shapes = ['square' => 'Square', 'portrait' => 'Tall (4:5)', 'wide' => 'Wide (16:9)', 'natural' => 'As it is, not cut'];
     $live = $page->isLive();
 @endphp
-<div style="display:flex;flex-direction:column;gap:20px;max-width:1100px">
+<div style="display:flex;flex-direction:column;gap:20px">
     <style>
         .hs .ai-steps { display: flex; flex-wrap: wrap; gap: 8px; }
         .hs .ai-step { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font-size: 13px; color: var(--muted); }
@@ -24,14 +24,12 @@
         .hs ol.ai-list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
     </style>
 
-    <div data-page-head style="display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-end">
-        <div style="display:flex;flex-direction:column;gap:4px;min-width:0">
-            <a href="{{ route('admin.landing.index') }}" wire:navigate class="link k">← Landing pages</a>
-            <h1 class="h1" style="overflow-wrap:anywhere">{{ $page->title }}</h1>
-            <span class="k">Designed with your own AI · <span class="chip {{ $live ? 'c-active' : 'c-draft' }}">{{ $live ? 'Live' : 'Not live' }}</span></span>
-        </div>
-        <a href="{{ route('admin.landing.edit', $page->id) }}" wire:navigate class="btn btn-outline btn-sm">Products and page settings</a>
-    </div>
+    <x-admin.page-head :title="$page->title" :crumbs="['Landing pages' => route('admin.landing.index')]" here="Own design">
+        <x-slot:status><span class="chip {{ $live ? 'c-active' : 'c-draft' }}">{{ $live ? 'Live' : 'Not live' }}</span></x-slot:status>
+        <x-slot:actions>
+            <a href="{{ route('admin.landing.edit', $page->id) }}" wire:navigate class="btn btn-ghost">Products and page settings</a>
+        </x-slot:actions>
+    </x-admin.page-head>
 
     <nav class="ai-steps" aria-label="Steps">
         @foreach ($steps as $key => $label)

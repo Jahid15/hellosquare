@@ -272,22 +272,26 @@ class UsageReport
             $advice[] = compact('tone', 'title', 'text');
         };
         $state = fn (string $key) => $signals[$key]['state'] ?? self::FINE;
+        $full = fn (string $key): bool => $state($key) === self::OVERLOADED;
+        $tone = fn (string $key): string => $full($key) ? 'bad' : 'warn';
         $share = fn (Area $area) => $t['total_ms'] ? ($areas->firstWhere('area', $area->value)->total_ms ?? 0) / $t['total_ms'] : 0;
         $waiting = $t['total_ms'] ? 1 - ($t['cpu_ms'] + $t['db_ms']) / $t['total_ms'] : 0;
         $slow = $t['requests'] >= 50 && ($t['slow'] / $t['requests'] >= .05 || $t['average_ms'] >= 1000);
 
         if ($state('disk') !== self::FINE) {
             $biggest = $this->storageParts()['parts'][0]['label'] ?? null;
-            $add('bad', 'Storage is almost full', 'When it is full, orders and photos can no longer be saved.'.($biggest ? ' The biggest part of the shop is: '.lcfirst($biggest).'.' : '').' Remove what you do not need or take a plan with more storage.');
+            $add($tone('disk'), $full('disk') ? 'Storage is almost full' : 'Storage is filling up', 'When it is full, orders and photos can no longer be saved.'.($biggest ? ' The biggest part of the shop is: '.lcfirst($biggest).'.' : '').' Remove what you do not need or take a plan with more storage.');
         }
         if ($state('memory') !== self::FINE) {
-            $add('bad', 'Memory is almost full', 'The server can start refusing visitors. A plan with more memory (RAM) helps most.');
+            $full('memory')
+                ? $add('bad', 'Memory is almost full', 'The server can start refusing visitors. A plan with more memory (RAM) helps most.')
+                : $add('warn', 'Memory is getting full', 'There is still room, but a rush could fill it. If it stays like this, plan for more memory (RAM).');
         }
         if ($state('cpu') !== self::FINE) {
-            $add('bad', 'The processor is very busy', 'If this happens often, not only during a campaign, take a plan with more processor cores.');
+            $add($tone('cpu'), $full('cpu') ? 'The processor is very busy' : 'The processor is getting busy', 'If this happens often, not only during a campaign, take a plan with more processor cores.');
         }
         if ($state('queue') !== self::FINE) {
-            $add('bad', 'SMS and e-mails are waiting', 'Messages go out late. Ask your host whether the cron job or queue worker is running.');
+            $add($tone('queue'), 'SMS and e-mails are waiting', 'Messages go out late. Ask your host whether the cron job or queue worker is running.');
         }
         if ($slow && $waiting >= .5) {
             $add('warn', 'Pages wait for outside services', 'Most of the time goes to waiting, often for a courier, payment or SMS service. A bigger plan will not make this faster.');

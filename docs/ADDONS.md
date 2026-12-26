@@ -36,6 +36,7 @@ The service provider extends `App\Addons\AddonServiceProvider`, sets `$slug`, an
 | `permission(new AddonPermission(value, label, group, defaultRoles))` | a permission in Roles & permissions |
 | `menuItem(group, item, after)` | a sidebar item (`group` null = top group, or e.g. "Settings") |
 | `slot(name, view, data)` | a view at a named place in a core page |
+| `microphone(fn () => bool)` | lets the signed-in person use the microphone on admin pages (blocked everywhere otherwise) |
 | `landingTemplate(key, template)` | a landing-page template |
 | `printDesign(row, view)` | an invoice or sticker design |
 

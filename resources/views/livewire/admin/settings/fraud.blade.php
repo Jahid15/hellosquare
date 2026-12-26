@@ -3,9 +3,9 @@
     $advanceForHighRisk = (int) $noCodBelow > 0 || collect($bands)->contains(fn ($b) => \App\Domain\Fraud\RiskDecision::tryFrom($b['action'] ?? '')?->needsPayment() ?? false);
 @endphp
 <div style="display:flex;flex-direction:column;gap:20px">
-    <div data-page-head style="display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-end"><div style="display:flex;flex-direction:column;gap:4px"><h1 class="h1">Fraud rules</h1></div><div style="display:flex;gap:12px;flex-wrap:wrap"></div></div>
+    <x-admin.page-head title="Fraud rules" :crumbs="['Settings' => null]" form="settings-form" target="save" discard />
 
-    <form wire:submit="save" style="display:flex;flex-direction:column;gap:20px">
+    <form id="settings-form" wire:submit="save" style="display:flex;flex-direction:column;gap:20px">
         <div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start">
             <div style="flex:1 1 480px;min-width:0;display:flex;flex-direction:column;gap:20px">
                 <x-admin.settings-card title="Risk rules">
@@ -133,7 +133,5 @@
                 </x-admin.settings-card>
             </div>
         </div>
-
-        <x-admin.settings-save-bar />
     </form>
 </div>

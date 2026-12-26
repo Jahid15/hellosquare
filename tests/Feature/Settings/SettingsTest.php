@@ -140,5 +140,5 @@ it('forgets settings remembered from before the database was rebuilt when seedin
 });
 
 it('shows the licence attribution on the storefront', function () {
-    $this->get('/')->assertOk()->assertSee('Powered by HelloSquare')->assertSee('Jahid Ibna Sinha');
+    $this->get('/')->assertOk()->assertSee('Powered by HelloSquare')->assertSee('Jahid Sinha');
 });

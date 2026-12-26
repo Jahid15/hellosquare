@@ -1,0 +1,26 @@
+/* Short messages (app.js, hsIsland): a dark dot that shows "saving", then grows into the message, then shrinks away.
+   Used by the admin and the shop. It sits outside <body>, so moving to another page does not cut it off. */
+.hs-island { --isl: #02061D; --isl-text: #fff; --isl-link: #AEBBFF; --isl-ease: cubic-bezier(.2, .8, .2, 1);
+  position: fixed; z-index: 100; top: calc(14px + env(safe-area-inset-top)); left: 50%; box-sizing: border-box; width: 44px; height: 44px; max-width: min(560px, calc(100vw - 24px));
+  display: flex; align-items: center; gap: 10px; padding: 0 10px; overflow: hidden; border-radius: 22px; background: var(--isl); color: var(--isl-text); box-shadow: 0 10px 30px rgba(2, 6, 29, .28);
+  font: 500 14px/1.4 var(--font-inter, 'Inter'), var(--font-hind, 'Hind Siliguri'), system-ui, -apple-system, 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased; cursor: default;
+  transform: translate(-50%, -12px) scale(.4); opacity: 0; visibility: hidden; transition: width .5s var(--isl-ease), height .5s var(--isl-ease), transform .4s var(--isl-ease), opacity .25s, visibility 0s .4s; }
+.hs.dark > .hs-island { --isl: #F3F4F6; --isl-text: #02061D; --isl-link: #2D49CE; }
+.hs-island.on { transform: translate(-50%, 0); opacity: 1; visibility: visible; transition-delay: 0s; }
+.hs-island-lead { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; }
+.hs-island-lead.ok { background: #34BF87; color: #fff; }
+.hs-island-lead.bad { background: #E5484D; color: #fff; }
+.hs-island-lead svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.hs-island-lead path { stroke-dasharray: 30; stroke-dashoffset: 30; animation: hs-island-draw .4s .12s var(--isl-ease) forwards; }
+.hs-island-spin { width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: hs-island-spin .7s linear infinite; }
+.hs-island-text { flex: none; padding: 9px 8px 9px 0; overflow-wrap: anywhere; opacity: 0; transition: opacity .2s; }
+.hs-island.wide .hs-island-text { opacity: 1; transition-delay: .15s; }
+.hs-island-text a { margin-left: 8px; color: var(--isl-link); text-decoration: underline; text-underline-offset: 2px; }
+@keyframes hs-island-draw { to { stroke-dashoffset: 0; } }
+@keyframes hs-island-spin { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) {
+  .hs-island { transform: translate(-50%, 0); transition: opacity .2s; }
+  .hs-island-lead path { animation: none; stroke-dashoffset: 0; }
+  .hs-island-spin { animation-duration: 2s; }
+}
+@media print { .hs-island { display: none; } }

@@ -3,8 +3,7 @@
     $chosen = collect($availableRoles)->whereIn('name', $roles)->values();
 @endphp
 <div style="display:flex;flex-direction:column;gap:20px">
-    <div data-page-head style="display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-end"><div style="display:flex;flex-direction:column;gap:4px"><h1 class="h1" style="overflow-wrap:anywhere">{{ $userId ? 'Edit employee: '.$employee?->name : 'Add employee' }}</h1></div><div style="display:flex;gap:12px;flex-wrap:wrap"><a href="{{ route('admin.employees.index') }}" wire:navigate class="btn btn-ghost">Cancel</a><button type="submit" form="employee-form" class="btn btn-primary" wire:loading.attr="disabled" wire:target="save"><span wire:loading.remove wire:target="save">Save employee</span><span wire:loading wire:target="save">Saving…</span></button></div></div>
-    <nav class="crumb" aria-label="Breadcrumb"><a href="{{ route('admin.employees.index') }}" wire:navigate>Employees</a><svg class="i i-sm" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg><b aria-current="page">{{ $userId ? $employee?->name : 'New employee' }}</b></nav>
+    <x-admin.page-head :title="$userId ? 'Edit employee: '.$employee?->name : 'Add employee'" :here="$userId ? $employee?->name : 'New employee'" :crumbs="['Employees' => route('admin.employees.index')]" form="employee-form" label="Save employee" :cancel="route('admin.employees.index')" />
 
     <div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start">
         <form id="employee-form" wire:submit="save" style="flex:1 1 520px;min-width:0;display:flex;flex-direction:column;gap:20px">

@@ -15,9 +15,9 @@
     };
 @endphp
 <div style="display:flex;flex-direction:column;gap:20px">
-    <div data-page-head style="display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-end"><div style="display:flex;flex-direction:column;gap:4px"><h1 class="h1">Couriers</h1></div><div style="display:flex;gap:12px;flex-wrap:wrap"></div></div>
+    <x-admin.page-head title="Couriers" :crumbs="['Settings' => null]" form="settings-form" target="save" discard />
 
-    <form wire:submit="save" style="display:flex;flex-direction:column;gap:20px">
+    <form id="settings-form" wire:submit="save" style="display:flex;flex-direction:column;gap:20px">
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px">
             @foreach ($groups as $key => [$label, $tile])
                 @php
@@ -99,7 +99,5 @@
             <div class="row" title="The COD amount is always the order's amount due, worked out on the server"><div style="min-width:0"><p class="v">Fill COD amount automatically</p><p class="help">Always on: the order's amount due, worked out on the server.</p></div><label class="swl"><input type="checkbox" checked disabled aria-label="Fill COD amount automatically"><span class="sw"></span></label></div>
             <p class="help">Keys are stored encrypted and never shown again after saving. Values set in the server's .env file take priority.</p>
         </x-admin.settings-card>
-
-        <x-admin.settings-save-bar />
     </form>
 </div>

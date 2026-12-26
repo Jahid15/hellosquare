@@ -31,8 +31,15 @@
     $pageErrors = collect($errors->keys())->contains(fn ($k) => in_array($k, ['title', 'slug', 'seoTitle', 'seoDescription', 'couponCode', 'buttonText', 'startsAt', 'endsAt', 'pageBg', 'buttonColor'], true));
 @endphp
 <div style="display:flex;flex-direction:column;gap:20px" x-data="hsLandingBuilder(@js(route('admin.landing.live-preview', $page->id)))" x-on:dragend.window="endDrag()">
-    <div data-page-head style="display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-end"><div style="display:flex;flex-direction:column;gap:4px;min-width:0"><h1 class="h1" style="overflow-wrap:anywhere">Edit landing page: {{ $title ?: 'Untitled page' }}</h1></div><div style="display:flex;gap:12px;flex-wrap:wrap"><a href="{{ route('admin.landing.index') }}" wire:navigate class="btn btn-ghost">Cancel</a><a href="{{ $previewUrl }}" target="_blank" rel="noopener" class="btn btn-outline"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">{!! $eye !!}</svg> Preview</a>@if ($status === 'active')<button type="submit" form="lp-form" class="btn btn-primary" wire:loading.attr="disabled" wire:target="save,publish,upload">Save changes</button>@else<button type="submit" form="lp-form" class="btn btn-ghost" wire:loading.attr="disabled" wire:target="save,publish,upload">Save draft</button><button type="button" wire:click="publish" class="btn btn-primary" wire:loading.attr="disabled" wire:target="save,publish,upload">Save and publish</button>@endif</div></div>
-    <nav class="crumb" aria-label="Breadcrumb"><a href="{{ route('admin.landing.index') }}" wire:navigate>Landing pages</a><svg class="i i-sm" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg><b>{{ $page->title }}</b></nav>
+    <x-admin.page-head :title="'Edit landing page: '.($title ?: 'Untitled page')" :here="$page->title" :crumbs="['Landing pages' => route('admin.landing.index')]" target="save,publish,upload"
+        :form="$status === 'active' ? 'lp-form' : null" :click="$status === 'active' ? null : 'publish'" :label="$status === 'active' ? 'Save changes' : 'Save and publish'" :cancel="route('admin.landing.index')">
+        <x-slot:actions>
+            <a href="{{ $previewUrl }}" target="_blank" rel="noopener" class="btn btn-ghost"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">{!! $eye !!}</svg> Preview</a>
+            @if ($status !== 'active')
+                <button type="submit" form="lp-form" class="btn btn-ghost btn-draft" wire:loading.attr="disabled" wire:target="save,publish,upload">Save as draft</button>
+            @endif
+        </x-slot:actions>
+    </x-admin.page-head>
 
     @if ($page->usesOwnDesign())
         <div class="banner-note" role="note" data-own-design style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px"><span><b>This page uses your own design.</b> Visitors see that design, not the blocks here. Products, offer prices and page settings on this screen still apply.</span><a href="{{ route('admin.landing.design', $page->id) }}" wire:navigate class="btn btn-outline btn-sm">Open the design</a></div>

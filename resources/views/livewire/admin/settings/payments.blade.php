@@ -4,9 +4,9 @@
     $order = ['bkash', 'nagad', 'sslcommerz', 'aamarpay'];
 @endphp
 <div style="display:flex;flex-direction:column;gap:20px">
-    <div data-page-head style="display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-end"><div style="display:flex;flex-direction:column;gap:4px"><h1 class="h1">Payments</h1></div><div style="display:flex;gap:12px;flex-wrap:wrap"></div></div>
+    <x-admin.page-head title="Payments" :crumbs="['Settings' => null]" form="settings-form" target="save" discard />
 
-    <form wire:submit="save" style="display:flex;flex-direction:column;gap:20px">
+    <form id="settings-form" wire:submit="save" style="display:flex;flex-direction:column;gap:20px">
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px">
             <x-admin.settings-card>
                 <x-slot:head><span style="display:flex;gap:10px;align-items:center">Cash on delivery</span></x-slot:head>
@@ -103,7 +103,5 @@
             </div>
             @error('badges.*')<p class="err">{{ $message }}</p>@enderror
         </x-admin.settings-card>
-
-        <x-admin.settings-save-bar />
     </form>
 </div>

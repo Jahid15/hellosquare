@@ -70,9 +70,6 @@
     @if ($editBlocked)
         <div class="banner-note" role="status"><span>{{ $editBlocked }}</span></div>
     @endif
-    @if ($notice)
-        <div class="banner-note good" role="status"><span>{{ $notice }}</span></div>
-    @endif
 
     {{-- A status that needs one more answer (Scheduled: date, Returned: good or damaged) --}}
     @if ($asking && $canUpdate)

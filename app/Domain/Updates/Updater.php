@@ -46,7 +46,7 @@ class Updater
     public function blockers(): array
     {
         $reasons = [];
-        if (is_dir($this->root.'/.git')) {
+        if (file_exists($this->root.'/.git')) {
             $reasons[] = 'This copy was installed with git (a developer copy). Update it with git pull or scripts/deploy.sh.';
         }
         if (! class_exists(ZipArchive::class)) {

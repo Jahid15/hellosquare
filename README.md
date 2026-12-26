@@ -125,6 +125,12 @@ Starring the repository and reporting bugs helps too.
 The admin panel has the same "Support HelloSquare" link at the bottom of the menu. Shop owners can hide it by
 setting `HELLOSQUARE_SUPPORT_URL=` (empty) in `.env`.
 
+## What your shop tells the project
+
+A live shop sends its web address and HelloSquare version to the HelloSquare project (jahidsinha.com) once a week, so the author knows
+who uses it. Nothing else is sent: no orders, customers, sales or settings. See it with
+`php artisan hellosquare:report-shop --show`; turn it off with `HELLOSQUARE_REPORT_SHOP=false` in `.env`.
+
 ## Status
 
 All features are covered by automated tests (unit, feature and browser). Start each payment, courier, SMS
@@ -145,7 +151,7 @@ HelloSquare is free software under the **GNU Affero General Public License v3.0*
 with one additional term in [NOTICE](NOTICE):
 
 - ✅ You may use it for your shop, change it, and charge clients for setting it up.
-- ✅ Your shop keeps a small visible credit, *"Powered by HelloSquare, by Jahid Ibna Sinha"*, in the footer or
+- ✅ Your shop keeps a small visible credit, *"Powered by HelloSquare, by Jahid Sinha"*, in the footer or
   on the About page (shown by default).
 - ✅ If you change the code and run it as a public website, you must share your changed source code under
   the same licence.
@@ -153,4 +159,4 @@ with one additional term in [NOTICE](NOTICE):
 
 The HelloSquare name and logo are covered by [TRADEMARKS.md](TRADEMARKS.md).
 
-Created by **Jahid Ibna Sinha**.
+Created by **Jahid Sinha**.

@@ -9,8 +9,7 @@
 @endphp
 <div style="display:flex;flex-direction:column;gap:20px">
     @unless ($inline)
-        <div data-page-head style="display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-end"><div style="display:flex;flex-direction:column;gap:4px"><h1 class="h1">Edit order #{{ $order->order_number }}</h1></div><div style="display:flex;gap:12px;flex-wrap:wrap"></div></div>
-        <nav class="crumb" aria-label="Breadcrumb"><a href="{{ route('admin.orders.index') }}" wire:navigate>Orders</a>{!! $chev !!}<b>Edit order #{{ $order->order_number }}</b></nav>
+        <x-admin.page-head :title="'Edit order #'.$order->order_number" :crumbs="['Orders' => route('admin.orders.index')]" form="order-form" label="Save order" :disabled="! $editable" :cancel="route('admin.orders.show', $order)" />
     @endunless
 
     @if (! $editable)
@@ -20,7 +19,7 @@
     @endif
     @if ($error)<div class="banner-note bad" role="alert">{!! $warn !!}<span>{{ $error }}</span></div>@endif
 
-    <form wire:submit="save" class="oc-form">
+    <form id="order-form" wire:submit="save" class="oc-form">
         <div class="oc-col">
             <section class="card"><div class="card-h">Products</div>
                 <div style="padding:20px;display:flex;flex-direction:column;gap:16px">
@@ -100,11 +99,10 @@
                     </div>
                     <label class="field"><span>Payment</span><select class="input" disabled title="The payment method cannot be changed after the order is placed"><option>{{ $method }}</option></select></label>
                     <label class="field"><span>Status</span><select class="input" disabled title="Change the status on the order page, so stock and messages follow the normal steps"><option>{{ $order->status->label() }}</option></select></label>
-                    <button type="submit" class="btn btn-primary" wire:loading.attr="disabled" wire:target="save" @disabled(! $editable)><span wire:loading.remove wire:target="save">Save order</span><span wire:loading wire:target="save">Saving…</span></button>
+                    {{-- Opened inside the order page there is no page head, so the buttons sit here. --}}
                     @if ($inline)
+                        <button type="submit" class="btn btn-primary" wire:loading.attr="disabled" wire:target="save" @disabled(! $editable)><span wire:loading.remove wire:target="save">Save order</span><span wire:loading wire:target="save">Saving…</span></button>
                         <button type="button" wire:click="$dispatch('order-edit-closed')" class="btn btn-ghost">Cancel</button>
-                    @else
-                        <a href="{{ route('admin.orders.show', $order) }}" wire:navigate class="btn btn-ghost">Cancel</a>
                     @endif
                 </div>
             </section>

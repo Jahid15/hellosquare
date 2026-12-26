@@ -20,7 +20,7 @@ class SiteSettings
     public const RESERVED_PATHS = [
         'shop', 'category', 'products', 'robots.txt', 'sitemap.xml', 'feeds', 'pages', 'search', 'cart', 'checkout',
         'account', 'wishlist', 'track-order', 'order', 'landing', 'pay', 'webhooks', 'up', 'storage', 'build',
-        'images', 'livewire', 'login', 'logout', 'register', 'install', 'well-known', 'api', 'custom',
+        'images', 'livewire', 'login', 'logout', 'register', 'install', 'well-known', 'api', 'custom', 'software-licence',
     ];
 
     /** Called from AppServiceProvider before any service provider boots. */

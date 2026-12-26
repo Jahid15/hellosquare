@@ -61,6 +61,25 @@ class OrderManagement extends Component
             : OrderSync::PROVIDERS;
     }
 
+    /**
+     * The Save button in the page head: the connection here, then the general order settings above it
+     * (their own component, shown only to staff who manage settings).
+     */
+    public function saveAll(SettingsRepository $s, OrderSync $sync, AuditLogger $audit): void
+    {
+        $this->save($s, $sync, $audit);
+        $hasGeneral = (bool) auth()->user()?->can(P::ManageSettings->value);
+        if (! $this->resultOk || ! $hasGeneral) {
+            $this->dispatch('hs-toast', message: $this->resultOk ? 'Order management saved.' : (string) $this->result, error: ! $this->resultOk);
+        }
+        if ($hasGeneral) {
+            $this->dispatch('order-settings-save', quiet: ! $this->resultOk)->to(OrderGeneral::class);
+        }
+        if ($this->result === 'Saved.') {
+            $this->result = null; // the short message says it already
+        }
+    }
+
     /** Save the details. Switching on tests the connection first and stays off if it fails. */
     public function save(SettingsRepository $s, OrderSync $sync, AuditLogger $audit): void
     {

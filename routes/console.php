@@ -23,5 +23,7 @@ Schedule::command('hellosquare:update --work')->everyMinute()->withoutOverlappin
 if (config('hellosquare.queue_via_cron')) {
     Schedule::command('queue:work --stop-when-empty --max-time=50 --tries=3')->everyMinute()->withoutOverlapping(2);
 }
+// Tells the project this shop is online: address and version only, at most once a week per address (README.md).
+Schedule::command('hellosquare:report-shop')->hourlyAt(crc32((string) config('app.key')) % 60)->withoutOverlapping();
 Schedule::command('hellosquare:update --check --auto')
     ->dailyAt(sprintf('03:%02d', crc32((string) config('app.key')) % 60))->withoutOverlapping();

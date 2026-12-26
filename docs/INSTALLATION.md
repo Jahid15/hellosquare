@@ -96,6 +96,10 @@ php artisan serve             # open http://127.0.0.1:8000
 Demo staff log in at `/admin` with `super-admin@demo.hellosquare.test` / `demo-password`.
 Demo mode never sends pixels, SMS or real payments.
 
+## What your shop tells the project
+Once a week a live shop sends its web address and version to the HelloSquare project (jahidsinha.com), nothing else. To turn it off,
+put `HELLOSQUARE_REPORT_SHOP=false` in `.env`.
+
 ## Next
 
 - Updating to a new version: [DEPLOYMENT.md](DEPLOYMENT.md)

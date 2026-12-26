@@ -1,5 +1,5 @@
 <div style="display:flex;flex-direction:column;gap:20px">
-    <div data-page-head style="display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-end"><div style="display:flex;flex-direction:column;gap:4px"><h1 class="h1">Order management</h1></div><div style="display:flex;gap:12px;flex-wrap:wrap"></div></div>
+    <x-admin.page-head title="Order management" :crumbs="['Settings' => null]" click="saveAll" target="saveAll,save" discard />
 
     <div style="display:flex;flex-direction:column;gap:20px">
         @can(\App\Domain\Access\Permission::ManageSettings->value)
@@ -58,7 +58,6 @@
                         @endif
                         <div style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:12px;border-top:1px solid var(--line);padding-top:16px">
                             <button type="button" wire:click="test" wire:loading.attr="disabled" class="btn btn-outline">Test connection</button>
-                            <button type="submit" wire:loading.attr="disabled" wire:target="save" class="btn btn-primary">Save connection</button>
                         </div>
                     </x-admin.settings-card>
                 </form>

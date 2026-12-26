@@ -121,7 +121,9 @@ banknote) or `<x-icon name="…" class="i" />` (older Heroicon set).
 | `<x-admin.settings-card title="…" sub="…" :flush="true" pad="16px">` | Settings section card (`<x-slot:head>` for a custom header) |
 | `<x-admin.settings-field label="…" for="id" help="…" :error="$errors->first('x')" as="div">` | Label + control + help + error |
 | `<x-admin.settings-switch label="…" help="…" wire:model="x" />` | One on/off row |
-| `<x-admin.settings-save-bar target="save" />` | "Changes apply to your shop right away. [Discard] [Save changes]" |
+| `<x-admin.page-head title="…" :crumbs="['Products' => route(…)]" form="my-form" :cancel="route(…)" />` | The page head of **every page that saves**: breadcrumb, then a slim row that stays under the top bar: title · status · extra buttons · Cancel or Discard (`discard`) · the main button. `form` = id of the form it submits, or `click` = a Livewire action. Slots: `status`, `actions` |
+| Short messages ("Product saved") | The island (`hsIsland` in `app.js`, `island.css`): `$this->dispatch('hs-toast', message: '…', error: false)` when the page stays; `session()->flash('status', '…')` **only** together with a redirect. Actions named `save…` or `publish…` show the turning dot by themselves. Never a green box for this; `banner-note` is for things that stay true or need reading |
+| `<x-admin.settings-save-bar target="save" />` | Old bottom bar, kept only so installed add-ons keep working. Do not use it on new pages |
 | `<x-float-field kit="admin" id="email" :label="__('Email')" type="email" name="email" :error="…" />` | Sign-in screens only: Instagram-style floating label (label inside the box, slides up on tap), × to clear, eye on passwords. Shop uses `kit="shop"` (or `x-account.field`). Normal admin forms keep `.field` + `.input` |
 | `x-admin.order-items`, `contact-buttons`, `courier-mini`, `success-ring`, `whatsapp-icon` | Order list / order page pieces |
 
@@ -133,8 +135,8 @@ banknote) or `<x-icon name="…" class="i" />` (older Heroicon set).
 - **Detail page** (order, customer): crumb + title row with chip and actions → two columns: main cards left
   (`flex:999 1 560px`), side cards right (`flex:1 1 340px`). Reference: `orders/show.blade.php`, `customers/show.blade.php`.
 - **Form page** (product, landing page, employee): two columns of cards; completion/preview cards on the right;
-  actions in the header and at the end. Reference: `products/form.blade.php`.
-- **Settings page**: skeleton → two columns of `settings-card`s → `settings-save-bar` at the end (not sticky).
+  every save button is in `x-admin.page-head`, none at the end. Reference: `products/form.blade.php`.
+- **Settings page**: `x-admin.page-head … discard` → two columns of `settings-card`s; no buttons at the end.
   Reference: `settings/business.blade.php`, `settings/fraud.blade.php`.
 - **Dashboard-style overview**: grid of stat cards, `.navy` hero card, attention card, charts (inline SVG).
 
@@ -157,8 +159,8 @@ banknote) or `<x-icon name="…" class="i" />` (older Heroicon set).
    on phones/touch screens text boxes are 16px (so iPhones do not zoom) and `app.js` brings a tapped box into view
    above the keyboard. Anything fixed to the bottom of the screen (bottom bars, floating buttons) gets
    `data-kb-hide` so it steps aside while typing. Use `100dvh`, not `100vh`, for full-screen heights.
-10. **Save where it belongs.** A long settings form uses `x-admin.settings-save-bar` (it sticks to the bottom of
-   the screen). A page with several independent cards (like My profile) puts Save inside the card it saves.
+10. **One place to save.** The page's Save is always the main button of `x-admin.page-head`. Only a separate small job
+   on the same page (change password, add a courier login, custom CSS, a pop-up form) has its own button in its card.
    Long lists (devices, logs) show a few rows and a "Show all".
 11. **Photo uploads:** `accept="image/png,image/jpeg,image/webp"` + `UploadRules::photo()` on the server +
    `ImageProcessor` to store. The browser shrinks photos automatically. Never accept SVG.

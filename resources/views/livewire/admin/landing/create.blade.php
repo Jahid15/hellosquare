@@ -1,4 +1,4 @@
-<div style="display:flex;flex-direction:column;gap:20px;max-width:1100px">
+<div style="display:flex;flex-direction:column;gap:20px">
     <style>
         .hs .tpl-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
         .hs .tpl-card { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
@@ -11,14 +11,10 @@
         .hs .lp-step { display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: 8px; border-radius: 999px; background: var(--brand); color: #fff; font-size: 13px; font-weight: 600; }
     </style>
 
-    <div data-page-head style="display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-end">
-        <div style="display:flex;flex-direction:column;gap:4px">
-            <a href="{{ route('admin.landing.index') }}" wire:navigate class="link k">← Landing pages</a>
-            <h1 class="h1">New landing page</h1>
-        </div>
-    </div>
+    <x-admin.page-head title="New landing page" :crumbs="['Landing pages' => route('admin.landing.index')]" form="lp-create-form" target="create" saving="Creating…"
+        :label="$template === 'ai' ? 'Create page and get the prompt' : 'Create page'" :cancel="route('admin.landing.index')" />
 
-    <form wire:submit="create" style="display:flex;flex-direction:column;gap:20px">
+    <form id="lp-create-form" wire:submit="create" style="display:flex;flex-direction:column;gap:20px;max-width:1100px">
         <div class="card">
             <div class="card-h"><span><span class="lp-step">1</span>Name and product</span></div>
             <div class="card-b" style="display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
@@ -86,11 +82,6 @@
                 </div>
                 @error('template')<p class="err">{{ $message }}</p>@enderror
             </div>
-        </div>
-
-        <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap">
-            <a href="{{ route('admin.landing.index') }}" wire:navigate class="btn btn-ghost">Cancel</a>
-            <button type="submit" class="btn btn-primary" wire:loading.attr="disabled" wire:target="create">{{ $template === 'ai' ? 'Create page and get the prompt' : 'Create page and open the builder' }}</button>
         </div>
     </form>
 </div>

@@ -238,9 +238,7 @@
                 <div class="banner-note warn" role="note" data-demo-admin-note><x-admin.lucide name="eye" /> <span><strong>Demo admin: view only.</strong> You can open every page and look around, but saving, deleting and other changes are turned off.</span></div>
                 @error('demo')<div class="banner-note bad" role="alert"><x-admin.lucide name="alert" /> <span>{{ $message }}</span></div>@enderror
             @endif
-            @if (session('status'))
-                <div class="banner-note good" role="status"><x-admin.lucide name="check-circle" style="color:var(--good-ink)" /> <span>{{ session('status') }}</span></div>
-            @endif
+            <x-flash-message />
             {!! $slotHtml !!}
         </main>
     </div>
@@ -249,11 +247,7 @@
 {{-- Add-ons: things on every admin page (e.g. the office phone). --}}
 @addons('admin.body.end')
 
-{{-- Short confirmations: window event "hs-toast" (or $this->dispatch('hs-toast', message: '…', error: false) from Livewire). --}}
-<div x-data="{ show: false, msg: '', bad: false, t: null }"
-     @hs-toast.window="msg = $event.detail.message || ''; bad = !!$event.detail.error; show = true; clearTimeout(t); t = setTimeout(() => show = false, 3200)"
-     x-cloak x-show="show" x-transition.opacity class="toast" :class="bad && 'bad'" role="status" aria-live="polite">
-    <span x-text="msg"></span>
-</div>
+{{-- Short messages (window event "hs-toast", or $this->dispatch('hs-toast', message: '…', error: false) from Livewire)
+     and the one kept for the next page (session 'status') are drawn by app.js as a small dark island at the top. --}}
 </body>
 </html>

@@ -11,9 +11,9 @@
     $groups = ['invoiceDesign' => ['Invoice design', 'Printed with “Print invoice”. A4 and A5 work on any office printer; half-page sizes print on A4 too.', $invoices], 'stickerDesign' => ['Sticker design', 'Printed with “Print sticker” for the parcel. Made for thermal label printers, in black only.', $stickers]];
 @endphp
 <div style="display:flex;flex-direction:column;gap:20px">
-    <div data-page-head style="display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-end"><div style="display:flex;flex-direction:column;gap:4px"><h1 class="h1">Printing</h1></div></div>
+    <x-admin.page-head title="Printing" :crumbs="['Settings' => null]" form="settings-form" target="save" discard />
 
-    <form wire:submit="save" style="display:flex;flex-direction:column;gap:20px">
+    <form id="settings-form" wire:submit="save" style="display:flex;flex-direction:column;gap:20px">
         @foreach ($groups as $model => [$heading, $help, $list])
             <x-admin.settings-card :title="$heading" :sub="$help">
                 <div class="pr-grid" role="radiogroup" aria-label="{{ $heading }}">
@@ -62,8 +62,6 @@
                 <p class="help" style="margin-top:-8px">Added in front of every SKU on printouts, e.g. “MS-”.</p>
             </x-admin.settings-card>
         </div>
-
-        <x-admin.settings-save-bar />
     </form>
 
     <style>

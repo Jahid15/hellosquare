@@ -138,7 +138,7 @@ it('edits the order right on the order page, without opening another page', func
         ->assertDispatched('order-edit-closed', message: 'Order saved.');
 
     $show->dispatch('order-edit-closed', message: 'Order saved.')
-        ->assertSet('editing', false)->assertSee('Order saved.')->assertSee('New address');
+        ->assertSet('editing', false)->assertDispatched('hs-toast', message: 'Order saved.')->assertSee('New address');
     expect($this->order->fresh()->items->first()->quantity)->toBe(3);
 });
 

@@ -3,7 +3,7 @@
     $ago = fn ($at) => $at->gt(now()->subMinutes(5)) ? 'Active now' : $at->diffForHumans();
 @endphp
 <div style="display:flex;flex-direction:column;gap:20px">
-    <div data-page-head style="display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-end"><div style="display:flex;flex-direction:column;gap:4px"><h1 class="h1">My profile</h1></div><div style="display:flex;gap:12px;flex-wrap:wrap"></div></div>
+    <x-admin.page-head title="My profile" form="profile-form" target="saveProfile" discard />
 
     @error('general')<div class="banner-note bad" role="alert"><x-icon name="warning" class="i" /> <span>{{ $message }}</span></div>@enderror
     @if ($user->mustSetUpTwoFactor())
@@ -12,7 +12,7 @@
 
     <div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start">
         <div style="flex:1 1 480px;min-width:0;display:flex;flex-direction:column;gap:20px">
-            {{-- Details: saved with the bar at the bottom --}}
+            {{-- Details: saved with the button in the page head --}}
             <form id="profile-form" wire:submit="saveProfile" class="card">
                 <div class="card-h">Details</div>
                 <div style="padding:20px;display:flex;flex-direction:column;gap:16px">
@@ -57,8 +57,6 @@
                         </div>
                     </div>
                 </div>
-                {{-- Save sits with the details it saves (not below the other cards). --}}
-                <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:14px 20px;border-top:1px solid var(--line)"><span class="sub">Changes apply right away.</span><span style="margin-left:auto;display:flex;gap:12px;flex-wrap:wrap"><button type="button" wire:click="discard" class="btn btn-ghost">Discard</button><button type="submit" class="btn btn-primary" wire:loading.attr="disabled" wire:target="saveProfile"><span wire:loading.remove wire:target="saveProfile">Save changes</span><span wire:loading wire:target="saveProfile">Saving…</span></button></span></div>
             </form>
 
             <form wire:submit="changePassword" class="card">

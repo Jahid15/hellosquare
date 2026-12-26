@@ -41,6 +41,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+    <x-generator />
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="hs-visit" content="{{ route('visit.beat') }}">
     @if (auth('customer')->check())<meta name="hs-customer" content="1">@endif
@@ -369,7 +370,8 @@
         <div class="flex flex-col-reverse items-center justify-between gap-4 border-t border-stone-200 py-6 text-[#646464] lg:flex-row">
             <div class="text-center lg:text-left">
                 <p>{{ __('Copyright') }} © {{ date('Y') }} {{ settings('business.name') }}</p>
-                @if (settings('business.attribution_placement', 'footer') === 'footer')
+                {{-- Licence attribution (NOTICE, AGPL-3.0 section 7(b)): required, do not remove. --}}
+                @if (\App\Domain\Content\SoftwareCredit::inFooter())
                     <x-attribution class="mt-1 text-xs text-stone-400" />
                 @endif
             </div>
@@ -407,14 +409,8 @@
 </button>
 @endif
 
-{{-- Toast for quick "Add To Cart" --}}
-<div x-data="{ show: false, msg: '', error: false, t: null }"
-     x-on:hs-toast.window="msg = $event.detail.message; error = !!$event.detail.error; show = true; clearTimeout(t); t = setTimeout(() => show = false, 2500)"
-     x-show="show" x-cloak x-transition role="status" aria-live="polite"
-     class="fixed inset-x-0 top-4 z-50 mx-auto w-fit max-w-[90vw] rounded-md px-4 py-2.5 text-sm font-medium text-white shadow-lg"
-     :class="error ? 'bg-red-600' : 'bg-emerald-600'">
-    <span x-text="msg"></span> <a x-show="!error" href="{{ route('cart') }}" class="ml-2 underline">{{ __('View cart') }}</a>
-</div>
+{{-- Short messages such as "Added to cart" are drawn by app.js as a small dark island at the top, with this link. --}}
+<template data-hs-island-link data-url="{{ route('cart') }}" data-label="{{ __('View cart') }}"></template>
 
 {{-- Mobile bottom navigation (or a page-specific bar such as "Order now") --}}
 @if ($bottomBar)
