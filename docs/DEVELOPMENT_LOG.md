@@ -9,6 +9,58 @@ Newest entries at the top.
 - `hellosquare:report-shop` (D-067): address and version to the project, weekly. The receiver is jahidsinha.com/hs/.
 - Tests in SoftwareCreditTest and ShopReportTest.
 
+## 2026-12-26 — Office phone, landing templates and print designs ship with HelloSquare
+- The three add-ons moved into `addons/` and are free. The five landing templates use the newer blocks (Headline, Photo with
+  text), a Bangla font per template and a soft entrance; the order form never animates.
+- The CSS build reads the add-ons' pages too, so a release has every class they use.
+
+## 2026-12-26 — Meta tracking checked against a real test pixel; Cloudflare Zaraz as a choice
+- A production-mode copy with its own database was walked in a real browser. Meta accepted every event it answered; browser
+  and server copies carried the same event id, value and product ids. With the ad platforms blocked in the browser, the server still
+  delivered every event, Purchase included. Online payment (Purchase only after approval), refund, consent and
+  "Purchase when staff confirm" were checked the same way.
+- Fixed: products with sizes were reported by the parent SKU in ViewContent, ViewCategory, CustomizeProduct and
+  AddToWishlist, while the product feed lists the sizes only, so catalogue ads could not match them
+  (`Tracking::viewItem()`, `Product::defaultVariant()`).
+- Fixed: the secret key in an order page's address reached the ad platforms. It now leaves the address before any pixel
+  loads, and server events drop it. The shopper's session keeps the page open (`OrderPageAccess`).
+- Fixed: opening the thank-you page again days later reported the sale again. Once per browser now.
+- AddPaymentInfo carries the order's value and products (it was empty).
+- New server mode `zaraz` (D-065). Tests TRK-077 to TRK-079.
+- Zaraz checked on a real Cloudflare domain with the test pixel: Purchase went from Cloudflare to Meta with the shop's event id,
+  value, product ids, hashed customer details and the visitor's real IP; Meta accepted it. Same calls with every ad platform blocked
+  in the browser. E-commerce tracking is off in a new Zaraz set-up and has to be switched on and saved.
+- Stape checked with a real free container and the test pixel. Fixed first: a container's Meta tag reads the order total, currency and
+  order number at the top level of the dataLayer event, where the shop did not put them (the sale would have gone as USD without
+  delivery), and it had no phone it could use. Every event now also carries `value`, `currency`, `transaction_id` and `meta_event`,
+  and the page gives `meta_user_data` in server GTM mode (test TRK-080). After that Meta accepted Purchase with the full total, BDT,
+  order number, hashed customer details and real IP, also with Facebook and Google blocked in the browser.
+- Every shop event run through all three ways (built in, Zaraz, Stape) with the test pixel and a test GA4 property.
+  Meta answered 200 to every event; ids and values match. Fixed on the way:
+  - Zaraz gave Google the phone, name and e-mail as plain text: now off unless the owner switches it on.
+  - Tag Manager fired twice per event beside the Google tag, the second time with the event id before it: own list (TRK-085).
+  - New Google tags ignore the config line of the page, so GA4 went past the server container: `gtag('set')` first, and a
+    step in the settings note for page views.
+  - GA4 server purchase and refund: an empty `item_variant` was refused by Google's validator; left out now (TRK-084).
+  - Refunds and later-approved sales are sent from the server with Zaraz and Stape too (TRK-083).
+- Google Ads checked with a dummy id and blocked requests only: label, value, currency, order id and gclid are right.
+- Not checked: GA4 Measurement Protocol with a real API secret, TikTok with a real pixel, Google Ads enhanced conversions.
+
+## 2026-12-25 — Office phone works with ordinary IP numbers (096…)
+- New phone bridge in the phone add-on (`bridge/`, Node): the browser phone can use a normal SIP/UDP line. First real
+  call made from the admin (a phone company's balance line): connected, clear sound received, saved as answered.
+- Fixed in the core: `Permissions-Policy` blocked the microphone everywhere, so no real PBX call could start. New
+  `Hooks::microphone()` opens it on admin pages for staff with a line only.
+- Phone: ringing tone while the customer's phone rings, keypad tones sent in the sound (menus hear them).
+- Calls to a mobile connect. The phone now has a speaker and microphone choice with a sound test, and warns when the
+  computer uses a virtual sound device. A line that cannot sign in says why.
+- The bridge plays G.729 (through ffmpeg) when a company sends it after agreeing on G.711, and logs how loud each side
+  of a call was, to tell silence from a playback problem.
+- IP number and PBX are now separate connections (own settings, chosen per staff line); before, setting up one wiped the
+  other. Settings → Phone rebuilt around them, with the warning that the bridge must be in Bangladesh.
+- Call recording: on/off switch, nightly clean-up, Calls → Recordings with select-all and delete.
+- Not tried yet: an incoming call, a real PBX, the bridge on a server.
+
 ## 2026-12-22 — Short messages as a growing island, in the admin and the shop
 - One place draws every short message (`hsIsland` in `app.js`, `resources/css/island.css`): a dark dot turns while a save
   runs, grows into the message, then shrinks away. It replaces the green box, the corner pop-up and the shop's green bar.

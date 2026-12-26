@@ -1,5 +1,8 @@
 # Next Steps
 
+## Software credit
+- Shop report (D-067): the receiver at jahidsinha.com/hs/ must be online before the release.
+
 ## Production check (started 2026-12-21)
 Goal: the shop is safe to install for a paying shop owner. Done so far: baseline, and the first round of fixes
 (payments, landing order form, staff accounts, courier booking; see DEVELOPMENT_LOG).
@@ -13,8 +16,8 @@ Goal: the shop is safe to install for a paying shop owner. Done so far: baseline
   "inside / outside Dhaka" delivery choice, a thank-you step per page; a cap on the quantity of one offer.
 - Own-AI design, safety pass done 2026-12-22 (see D-064 for the eight rules and the reason for each).
 - Ad tracking, done 2026-12-22: every shop event goes to Meta, GA4 / Google Ads and TikTok from the browser and the
-  server (table in INTEGRATIONS.md). Still open: a live check with the owner's Meta pixel, token and test event
-  code (then Google, then TikTok), reading Event Match Quality in Events Manager after a day of real traffic;
+  server (table in INTEGRATIONS.md). Meta checked with a real test pixel 2026-12-26 (see the
+  log). Still open: Google, then TikTok; reading Event Match Quality in Events Manager after a day of real traffic;
   connecting Meta's own Ads MCP server for that check; Google Ads offline conversion upload for orders confirmed
   later.
 - Browser journeys: the Playwright suite runs again (2026-12-22) and found a real defect (shared request limits).
@@ -28,6 +31,10 @@ Goal: the shop is safe to install for a paying shop owner. Done so far: baseline
   cash collected for cash-on-delivery orders be recorded; a "possible duplicate" mark for two orders from one
   number within minutes.
 
+## Office phone with an IP number (D-057)
+- **Owner:** call the IP number from a mobile (incoming). Then a trial VPS in Bangladesh for the bridge, or ask the VoIP
+  company to open its server for ours; check that it answers before buying.
+
 ## Open-core launch (D-061, D-062)
 - Done: WhatsApp and Facebook contact in README.md ("Not technical? We can set it up").
 - Done 2026-12-15: public repo `Jahid15/hellosquare` (fresh history), release v1.1.0 with the install ZIP, secret scanning + push protection, `main` protected. Development continues in a private repo; each public update goes through a secret and wording check first.
@@ -37,7 +44,7 @@ Goal: the shop is safe to install for a paying shop owner. Done so far: baseline
 - Build an admin "Add-ons" page: upload a licensed add-on ZIP, turn add-ons on/off (today: copy the folder into `storage/app/addons/`).
 - Hosted Fraud API (Pro service) and Cloudflare tracking setup guide (sold as a setup service).
 - Ask a lawyer to check the NOTICE credit term (AGPL section 7(b)) before launch.
-- Pro add-ons live in a separate private repo; in development they are linked into `storage/app/addons/`.
+- Shipped add-ons live in `addons/`; add-ons in development elsewhere can be linked into `storage/app/addons/`.
 
 ## Immediately next (after v1.0.0)
 - **Product page design + short links (local, not committed, D-060):** owner opens
@@ -52,6 +59,7 @@ Goal: the shop is safe to install for a paying shop owner. Done so far: baseline
   (or use another PBX), add one staff line, make one call to your own mobile. Not built yet: server-started
   click-to-call, transfer, ring groups/queues from the admin, a "called 0/1/2/3+ times" filter on the orders list,
   missed-call badge on the bell.
+- Tracking checks that need the owner's accounts: GA4 API secret, TikTok pixel + Events API token, an active Google Ads account.
 - **Server-side tracking + AI agents (local, not committed, D-058, D-059):** owner opens Settings → Tracking &
   pixels and looks at the new "Server-side tracking" card (Built in / Cloudflare / Stape / Off) on computer and
   phone; then Settings → Website & domain → "AI assistants and agents". Try http://127.0.0.1:8080/agent/v1 and

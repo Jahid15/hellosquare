@@ -4,12 +4,15 @@ use App\Domain\Access\Role;
 use App\Domain\Catalog\Models\Product;
 use App\Domain\Checkout\Actions\PlaceOrder;
 use App\Domain\Checkout\Data\OrderRequest;
+use App\Domain\Orders\Enums\OrderStatus;
 use App\Domain\Orders\Models\Order;
 use App\Domain\Orders\OrderSource;
+use App\Domain\Orders\OrderStatusService;
 use App\Domain\Shipping\Models\District;
 use App\Domain\Tracking\Ga4Session;
 use App\Domain\Tracking\Models\TrackingEvent;
 use App\Domain\Tracking\ServerMode;
+use App\Domain\Tracking\ServerTracker;
 use App\Domain\Tracking\Tracking;
 use App\Livewire\Admin\Settings\TrackingSettings;
 use Database\Seeders\LocationSeeder;
@@ -100,6 +103,23 @@ it('loads Google scripts from the server container and fills the dataLayer in se
         ->assertDontSee('www.googletagmanager.com', false);
 });
 
+it('gives a server container the shopper details hashed the way Meta wants them (TRK-080)', function () {
+    settings()->set('tracking.gtm_id', 'GTM-ABCD123');
+    settings()->set('tracking.gtm_enabled', true);
+    $known = ['hs_match' => ['phone' => '01712345678', 'name' => 'Karim Mia']];
+
+    // Built-in sending: nothing extra in the page.
+    $this->withSession($known)->get('/')->assertOk()->assertDontSee('meta_user_data', false);
+
+    settings()->set('tracking.server_mode', 'sgtm');
+    settings()->set('tracking.sgtm_url', 'https://ss.myshop.com');
+    $this->withSession($known)->get('/')->assertOk()
+        ->assertSee('meta_user_data', false)
+        ->assertSee('"ph":"'.hash('sha256', '8801712345678').'"', false)                     // Meta: no "+"
+        ->assertSee('"sha256_phone_number":"'.hash('sha256', '+8801712345678').'"', false)   // Google: with "+"
+        ->assertDontSee('01712345678', false);
+});
+
 it('loads Google scripts through the Cloudflare gateway path, and still sends from the shop server', function () {
     settings()->set('tracking.server_mode', 'cloudflare');
     settings()->set('tracking.gateway_path', '/metrics');
@@ -164,4 +184,98 @@ it('lets permitted staff choose the server mode and checks the addresses', funct
 
     $page->set('serverMode', 'nonsense')->call('save')->assertHasErrors('serverMode');
     Livewire::actingAs(staff(Role::Sales))->test(TrackingSettings::class)->assertForbidden();
+});
+
+it('hands every event to Cloudflare Zaraz and loads or sends nothing itself in Zaraz mode (TRK-079)', function () {
+    settings()->set('tracking.server_mode', 'zaraz');
+    $order = modeOrder();
+
+    $page = $this->get('/products/honey')->assertOk()->getContent();
+    expect($page)->toContain('"zaraz":{')->toContain('"Purchase":"Order Completed"')->toContain('"ViewContent"')
+        ->not->toContain('fbevents.js')->not->toContain('googletagmanager.com')->not->toContain('analytics.tiktok.com')
+        ->not->toContain('HS_ZARAZ_USER');
+
+    // Phone and name stay in the shop unless the owner allows it (a Google tool in Zaraz gets them as plain text).
+    $this->get(route('orders.thanks', ['order' => $order->order_number, 'key' => $order->tracking_key]))->assertOk()
+        ->assertDontSee('"ph":"8801712345678"', false)->assertSee('purchase.'.$order->order_number, false);
+    settings()->set('tracking.zaraz_details', true);
+    $this->get(route('orders.thanks', ['order' => $order->order_number, 'key' => $order->tracking_key]))->assertOk()
+        ->assertSee('"ph":"8801712345678"', false)->assertSee('purchase.'.$order->order_number, false);
+
+    expect(TrackingEvent::query()->count())->toBe(0)->and(array_diff(array_keys(Tracking::ZARAZ_EVENTS), array_keys(Tracking::EVENTS)))->toBe([]);
+    Http::assertNothingSent();
+
+    Livewire::actingAs(staff(Role::Admin))->test(TrackingSettings::class)->assertSee('Cloudflare Zaraz')->call('save')->assertHasNoErrors();
+    expect(ServerMode::usesZaraz())->toBeTrue();
+});
+
+it('sends every shop event to every method: the ones GTM needs have a name there too (TRK-081)', function () {
+    foreach (Tracking::EVENTS as $name => [, $ga]) {
+        expect($name === 'PageView' || filled($ga))->toBeTrue($name.' would never reach a server container');
+    }
+
+    settings()->set('tracking.server_mode', 'sgtm');
+    settings()->set('tracking.sgtm_url', 'https://ss.myshop.com');
+    settings()->set('tracking.gtm_id', 'GTM-ABCD123');
+    settings()->set('tracking.gtm_enabled', true);
+    $this->get('/')->assertDontSee('hs_page_view', false); // one more request per page: only when asked for
+    settings()->set('tracking.meta_capi_pageview', true);
+    $this->get('/')->assertSee("event:'hs_page_view'", false)->assertSee("meta_event:'PageView'", false);
+});
+
+it('gives an event the shopper details typed a moment ago, in the form each method needs (TRK-082)', function () {
+    settings()->set('tracking.gtm_id', 'GTM-ABCD123');
+    settings()->set('tracking.gtm_enabled', true);
+    expect(Tracking::shopEvent('Lead', []))->not->toHaveKey('user'); // nothing known yet
+
+    request()->setLaravelSession(session()->driver());
+    session(['hs_match' => ['phone' => '01712345678', 'name' => 'Karim Mia', 'district_id' => District::query()->where('name', 'Dhaka')->value('id')]]);
+    settings()->set('tracking.server_mode', 'sgtm');
+    settings()->set('tracking.sgtm_url', 'https://ss.myshop.com');
+    $user = Tracking::shopEvent('Lead', [])['user'];
+    expect($user['meta']['ph'])->toBe(hash('sha256', '8801712345678'))
+        ->and($user['google']['sha256_phone_number'])->toBe(hash('sha256', '+8801712345678'))
+        ->and(json_encode($user))->not->toContain('1712345678');
+
+    settings()->set('tracking.server_mode', 'zaraz');
+    expect(Tracking::shopEvent('Lead', []))->not->toHaveKey('user'); // Zaraz would give them to Google as plain text
+    settings()->set('tracking.zaraz_details', true);
+    expect(Tracking::shopEvent('Lead', [])['user'])->toBe(['zaraz' => ['ph' => '8801712345678', 'fn' => 'karim', 'ln' => 'mia', 'ct' => 'dhaka', 'st' => 'dhaka', 'country' => 'bd']]);
+});
+
+it('reports refunds and sales approved later from the shop server when the browser cannot (TRK-083)', function (string $mode) {
+    settings()->set('tracking.server_mode', $mode);
+    settings()->set('tracking.sgtm_url', 'https://ss.myshop.com');
+    settings()->set('tracking.purchase_trigger', 'confirmed');
+    $order = modeOrder();
+    expect(TrackingEvent::query()->count())->toBe(0);
+
+    app(OrderStatusService::class)->transition($order, OrderStatus::Confirmed);
+    expect(TrackingEvent::query()->where('event_name', 'Purchase')->pluck('platform')->sort()->values()->all())->toBe(['ga4', 'meta', 'tiktok'])
+        ->and(TrackingEvent::query()->where('platform', 'meta')->value('event_id'))->toBe('purchase.'.$order->order_number);
+
+    // The thank-you page opened again does not report the same sale a second time.
+    $this->get(route('orders.thanks', ['order' => $order->order_number, 'key' => $order->tracking_key]))->assertOk()
+        ->assertDontSee('purchase.'.$order->order_number, false)->assertDontSee('placed.'.$order->order_number, false);
+
+    app(ServerTracker::class)->refund($order->fresh(), 50000, 'RF1');
+    expect(TrackingEvent::query()->where('event_name', 'Refund')->pluck('platform')->sort()->values()->all())->toBe(['ga4', 'meta']);
+})->with(['zaraz', 'sgtm']);
+
+it('keeps gtag events out of the Tag Manager list, so no event is taken twice (TRK-085)', function () {
+    $this->get('/')->assertSee('gtag/js?id=G-ABC1234"', false)->assertDontSee('hsGtag', false); // no Tag Manager: the usual list
+
+    settings()->set('tracking.gtm_id', 'GTM-ABC123');
+    settings()->set('tracking.gtm_enabled', true);
+    $this->get('/')->assertSee('gtag/js?id=G-ABC1234&amp;l=hsGtag', false)
+        ->assertSee('function gtag(){window.hsGtag.push(arguments);}', false)
+        ->assertSee("dataLayer.push(arguments);})('consent'", false); // Tag Manager still hears the consent
+});
+
+it('gives GA4 the hashed buyer with a server purchase (TRK-084)', function () {
+    modeOrder();
+    Http::assertSent(fn (Request $r) => str_contains($r->url(), 'google-analytics.com/mp/collect')
+        && $r['user_data']['sha256_phone_number'] === hash('sha256', '+8801712345678')
+        && ! array_key_exists('item_variant', $r['events'][0]['params']['items'][0]) // Google refuses an empty size
+        && ! str_contains($r->body(), '1712345678'));
 });

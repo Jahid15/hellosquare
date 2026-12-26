@@ -40,7 +40,7 @@ final class Tracking
         'ViewCategory' => ['ViewCategory', 'view_item_list', null],
         'Search' => ['Search', 'search', 'Search'],
         'ViewContent' => ['ViewContent', 'view_item', 'ViewContent'],
-        'CustomizeProduct' => ['CustomizeProduct', null, 'CustomizeProduct'],
+        'CustomizeProduct' => ['CustomizeProduct', 'customize_product', 'CustomizeProduct'],
         'AddToWishlist' => ['AddToWishlist', 'add_to_wishlist', 'AddToWishlist'],
         'AddToCart' => ['AddToCart', 'add_to_cart', 'AddToCart'],
         'RemoveFromCart' => ['RemoveFromCart', 'remove_from_cart', null],
@@ -57,6 +57,26 @@ final class Tracking
 
     public const META_STANDARD = ['PageView', 'Search', 'ViewContent', 'CustomizeProduct', 'AddToWishlist', 'AddToCart', 'InitiateCheckout',
         'Lead', 'AddPaymentInfo', 'Purchase', 'CompleteRegistration', 'Contact'];
+
+    /**
+     * Names of Zaraz's own e-commerce events, which its Meta, TikTok and GA4 tools understand without
+     * extra set-up. Events not listed go to Zaraz under the shop's own name (zaraz.track).
+     *
+     * @var array<string, string>
+     */
+    public const ZARAZ_EVENTS = [
+        'ViewCategory' => 'Product List Viewed',
+        'Search' => 'Products Searched',
+        'ViewContent' => 'Product Viewed',
+        'AddToWishlist' => 'Product Added to Wishlist',
+        'AddToCart' => 'Product Added',
+        'RemoveFromCart' => 'Product Removed',
+        'ViewCart' => 'Cart Viewed',
+        'InitiateCheckout' => 'Checkout Started',
+        'AddShippingInfo' => 'Shipping Info Entered',
+        'AddPaymentInfo' => 'Payment Info Entered',
+        'Purchase' => 'Order Completed',
+    ];
 
     public static function live(): bool
     {
@@ -78,11 +98,16 @@ final class Tracking
         return filled($id) && (bool) settings('tracking.'.$platform.'_enabled', false);
     }
 
-    /** Server-side sending is possible for this platform (enabled + secret set). */
-    public static function serverEnabled(string $platform): bool
+    /**
+     * Server-side sending is possible for this platform (enabled + secret set).
+     * Only when the shop's own server is the sender (not with Zaraz, a server GTM container, or "off").
+     *
+     * @param  bool  $late  for what no browser can report (refunds, a sale staff approve later): also with Zaraz
+     *                      or a server GTM container, which only hear from browsers
+     */
+    public static function serverEnabled(string $platform, bool $late = false): bool
     {
-        // Only when the shop's own server is the sender (not with a server GTM container, or "off").
-        return ServerMode::sendsDirect() && self::enabled($platform) && match ($platform) {
+        return (ServerMode::sendsDirect() || ($late && ServerMode::browserReports())) && self::enabled($platform) && match ($platform) {
             'meta' => (bool) settings('tracking.meta_capi_enabled', true) && filled(settings('tracking.meta_capi_token')),
             'ga4' => filled(settings('tracking.ga4_api_secret')),
             'tiktok' => filled(settings('tracking.tiktok_access_token')),
@@ -92,6 +117,9 @@ final class Tracking
 
     public static function anyBrowserPlatform(): bool
     {
+        if (ServerMode::usesZaraz()) {
+            return true; // the platforms are switched on in Cloudflare
+        }
         foreach (self::PLATFORMS as $p) {
             if (self::enabled($p)) {
                 return true;
@@ -120,10 +148,98 @@ final class Tracking
         return self::itemId($product->id, $variant?->id, $variant->sku ?? $product->sku);
     }
 
+    /**
+     * A product that is looked at, not yet chosen in one size (ViewContent, ViewCategory, AddToWishlist…).
+     * A product with sizes or colours is reported as one of its variants, because the catalog feed
+     * (and so every ad catalogue) lists the variants only; an id that is not in the catalogue matches no ad.
+     */
+    public static function viewItem(Product $product, ?ProductVariant $variant = null): array
+    {
+        $variant ??= $product->defaultVariant();
+
+        return self::item(self::itemIdFor($product, $variant), $product->name, $variant->price ?? $product->price, 1, $variant?->title);
+    }
+
+    /**
+     * Address and referrer of the page this event belongs to, for the server events. The secret key
+     * of an order page is never passed on.
+     *
+     * @return array{0: string, 1: string|null}
+     */
+    public static function pageUrls(): array
+    {
+        $clean = fn (string $url): string => mb_substr((string) preg_replace(['/([?&])key=[^&#]*&?/', '/[?&](?=#|$)/'], ['$1', ''], $url), 0, 1000);
+        $referer = (string) request()->headers->get('referer');
+
+        return request()->isMethod('GET')
+            ? [$clean(request()->fullUrl()), $clean($referer) ?: null]
+            : [$clean($referer !== '' ? $referer : url('/')), null];
+    }
+
     /** One item for browser events (prices in taka). */
     public static function item(string $id, string $name, int $pricePoisha, int $quantity = 1, ?string $variant = null): array
     {
         return array_filter(['id' => $id, 'name' => $name, 'price' => round($pricePoisha / 100, 2), 'quantity' => $quantity, 'variant' => $variant], fn ($v) => $v !== null);
+    }
+
+    /**
+     * Shopper details for Zaraz on the shopper's own payment and thank-you pages. Zaraz hashes them itself
+     * before they go to Meta, so they are given as typed; only on these pages, which belong to the order.
+     *
+     * @return array<string, string>
+     */
+    public static function zarazUser(Order $order): array
+    {
+        if (! self::zarazDetails()) {
+            return [];
+        }
+
+        return MetaUserData::plain([
+            'phone' => $order->shipping_phone, 'name' => $order->shipping_name, 'email' => $order->customer_email,
+            'district_id' => $order->district_id, 'customer_id' => $order->customer_id,
+        ]);
+    }
+
+    /**
+     * May Zaraz get the shopper's phone, name and e-mail? Off unless the owner says so: Zaraz hashes them for
+     * Meta, but passes them on as plain text to Google tools set up there, and Google forbids that.
+     */
+    public static function zarazDetails(): bool
+    {
+        return (bool) settings('tracking.zaraz_details', false);
+    }
+
+    /**
+     * What goes with every event to Zaraz: nothing personal, the same basics the built-in way sends to Meta.
+     *
+     * @return array<string, string>
+     */
+    public static function zarazBase(): array
+    {
+        return array_filter(['country' => 'bd', 'external_id' => ($vid = self::visitorId()) ? 'v:'.$vid : null]);
+    }
+
+    /**
+     * What is known about the shopper at this moment, to go with an event fired without a new page (the
+     * phone number typed for "Lead" is not in the page yet). Hashed for Google and for a server GTM
+     * container; as typed for Zaraz, which hashes it itself (only back to the browser it was typed in).
+     *
+     * @return array<string, mixed> empty when nothing is known or nobody needs it
+     */
+    public static function eventUser(): array
+    {
+        $known = GoogleUserData::known();
+        if ($known === [] || ! self::active()) {
+            return [];
+        }
+        if (ServerMode::usesZaraz()) {
+            return self::zarazDetails() ? ['zaraz' => MetaUserData::plain($known)] : [];
+        }
+
+        return array_filter([
+            'google' => self::enabled('gtm') || self::enabled('ga4') || self::enabled('gads') ? GoogleUserData::forGoogle() : [],
+            'meta' => self::enabled('gtm') && ServerMode::containerUrl() ? MetaUserData::forBrowser() : [],
+        ]);
     }
 
     /** Browser Purchase payload for an order. */
@@ -148,7 +264,7 @@ final class Tracking
      * Use: $this->dispatch('hs-track', ...Tracking::shopEvent('AddToCart', [...]));
      *
      * @param  array<string, mixed>  $data
-     * @return array{name: string, eventId: string, data: array<string, mixed>}
+     * @return array{name: string, eventId: string, data: array<string, mixed>, user?: array<string, mixed>}
      */
     public static function shopEvent(string $name, array $data, ?string $eventId = null): array
     {
@@ -157,7 +273,9 @@ final class Tracking
         });
         app(ServerTracker::class)->mirror($name, $data, $eventId);
 
-        return ['name' => $name, 'eventId' => $eventId, 'data' => $data];
+        $user = self::eventUser();
+
+        return ['name' => $name, 'eventId' => $eventId, 'data' => $data] + ($user !== [] ? ['user' => $user] : []);
     }
 
     /** Are pixels on for this visitor right now (live shop, consent given, at least one platform)? */

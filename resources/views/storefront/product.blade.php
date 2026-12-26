@@ -68,7 +68,7 @@
     @endif
 
 
-    <x-tracking.event name="ViewContent" :data="['value' => round($product->price / 100, 2), 'items' => [\App\Domain\Tracking\Tracking::item(\App\Domain\Tracking\Tracking::itemIdFor($product), $product->name, $product->price)]]" />
+    <x-tracking.event name="ViewContent" :data="['value' => ($viewItem = \App\Domain\Tracking\Tracking::viewItem($product, $product->defaultVariant((int) request()->query('variant', 0))))['price'], 'items' => [$viewItem]]" />
     <div class="bg-[#f9f9f9] pb-14">
     <div class="mx-auto max-w-[1512px] px-4">
         <nav aria-label="{{ __('Breadcrumb') }}" class="-mx-1 py-0 text-[13px] leading-5 text-[#232930] sm:mx-0 sm:py-3">

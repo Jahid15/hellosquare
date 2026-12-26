@@ -55,11 +55,7 @@ class ProductPurchase extends Component
         // Preselect the variant from the link (?variant=, used by ads/catalog feeds),
         // else the first in-stock variant (or the first one).
         if ($product->isVariable()) {
-            $requested = (int) request()->query('variant', 0);
-            $variant = ($requested ? $product->variants->firstWhere('id', $requested) : null)
-                ?? $product->variants->first(fn ($v) => $product->sellsWithoutStock() || $v->stock > 0)
-                ?? $product->variants->first();
-            if ($variant) {
+            if ($variant = $product->defaultVariant((int) request()->query('variant', 0))) {
                 foreach ($variant->optionValues as $value) {
                     $this->selected[$value->product_option_id] = $value->value;
                 }
@@ -100,9 +96,7 @@ class ProductPurchase extends Component
         $this->message = null;
         $this->added = false;
         if ($track = Tracking::once('CustomizeProduct', 'product:'.$this->productId, function () {
-            $product = $this->product();
-
-            return ['items' => [Tracking::item(Tracking::itemIdFor($product), $product->name, $product->price)]];
+            return ['items' => [Tracking::viewItem($this->product(), $this->variant())]];
         })) {
             $this->dispatch('hs-track', ...$track);
         }

@@ -21,6 +21,10 @@
         // GA4 counts a purchase once: from the server when it sends one (Measurement Protocol), else from the browser.
         'ga4Purchase' => ! Tracking::serverEnabled('ga4'),
     ];
+    if (\App\Domain\Tracking\ServerMode::usesZaraz()) {
+        // Cloudflare sends everything: no pixel is loaded, so nothing is counted twice.
+        $cfg = ['zaraz' => Tracking::ZARAZ_EVENTS, 'zarazBase' => (object) Tracking::zarazBase(), 'meta' => false, 'ga4' => false, 'gtm' => false, 'tiktok' => false, 'gads' => null] + $cfg;
+    }
     // Hashed shopper details for Google (Ads enhanced conversions, GA4, a server GTM container). Never the plain phone or e-mail.
     $googleUser = \App\Domain\Tracking\GoogleUserData::forGoogle();
     $container = \App\Domain\Tracking\ServerMode::containerUrl();
@@ -33,6 +37,10 @@
 @elseif (! $consent)
     <x-tracking.consent-banner />
 @elseif (Tracking::anyBrowserPlatform())
+    {{-- An order's secret key leaves the address bar before any pixel reads the page address (OrderPageAccess keeps the page open for this browser). --}}
+    @if (request()->routeIs('orders.*') && request()->query('key'))
+        <script>(function(u){u.searchParams.delete('key');history.replaceState(history.state,'',u.pathname+u.search+u.hash);})(new URL(location.href));</script>
+    @endif
     <script>window.HS_TRACKING = @json($cfg);</script>
     {{-- Events kept for this page by the page before it (after a redirect: sign-up). Already sent from the server. --}}
     @foreach ((array) session()->pull('hs_track_next', []) as $next)
@@ -42,14 +50,22 @@
     @endforeach
     @if ($cfg['gtm'] && ($gtm = $safe(settings('tracking.gtm_id'))))
         @if ($googleUser)<script>window.dataLayer=window.dataLayer||[];window.dataLayer.push({user_data:@json($googleUser)});</script>@endif
+        {{-- Meta wants the phone hashed without the "+", Google with it: a server container's Meta tag gets its own set. --}}
+        @if ($container && ($metaUser = \App\Domain\Tracking\MetaUserData::forBrowser()))<script>window.dataLayer=window.dataLayer||[];window.dataLayer.push({meta_user_data:@json($metaUser)});</script>@endif
         <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='{{ \App\Domain\Tracking\ServerMode::gtmScript() }}'+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','{{ $gtm }}');</script>
+        {{-- Page views for the container's Meta tag (own name, so a GA4 tag does not count the page twice). Off by default: one more request per page. --}}
+        @if ($container && settings('tracking.meta_capi_pageview', false))<script>window.dataLayer.push({event:'hs_page_view',event_id:'{{ $pageViewId }}',meta_event:'PageView'});</script>@endif
     @endif
     @if (($cfg['ga4'] && ($ga = $safe(settings('tracking.ga4_measurement_id')))) || $cfg['gads'])
-        @php $first = $ga ?? $safe(settings('tracking.gads_conversion_id')); @endphp
-        <script async src="{{ \App\Domain\Tracking\ServerMode::gtagScript($first) }}"></script>
+        @php $first = $ga ?? $safe(settings('tracking.gads_conversion_id')); $layer = \App\Domain\Tracking\ServerMode::gtagLayer((bool) $cfg['gtm']); @endphp
+        <script async src="{{ \App\Domain\Tracking\ServerMode::gtagScript($first, $layer) }}"></script>
         {{-- Pixels load only after consent (when the shop asks for it), so Google is told consent is given, before anything else. --}}
-        <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('consent','default',{ad_storage:'granted',ad_user_data:'granted',ad_personalization:'granted',analytics_storage:'granted'});gtag('js',new Date());
+        <script>window.{{ $layer }}=window.{{ $layer }}||[];function gtag(){window.{{ $layer }}.push(arguments);}
+            @if ($layer !== 'dataLayer') (function(){dataLayer.push(arguments);})('consent','default',{ad_storage:'granted',ad_user_data:'granted',ad_personalization:'granted',analytics_storage:'granted'}); @endif
+            gtag('consent','default',{ad_storage:'granted',ad_user_data:'granted',ad_personalization:'granted',analytics_storage:'granted'});gtag('js',new Date());
             @if ($googleUser) gtag('set','user_data',@json($googleUser)); @endif
+            {{-- Google tags made since late 2026 ignore the options of the config line on the page, so the container address is also set for every event. --}}
+            @if ($container) gtag('set',{server_container_url:'{{ $container }}'}); @endif
             @if ($ga ?? null) gtag('config','{{ $ga }}'@if ($container),{server_container_url:'{{ $container }}'}@endif); @endif
             @if ($cfg['gads'] && ($aw = $safe(settings('tracking.gads_conversion_id')))) gtag('config','{{ $aw }}'); @endif
         </script>

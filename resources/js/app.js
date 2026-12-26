@@ -5,10 +5,11 @@
  * event id the server uses (deduplication).
  * name: any event of the shop's list (App\Domain\Tracking\Tracking::EVENTS), which also gives the
  *       name each platform knows it by: cfg.events[name] = [Meta, GA4, TikTok], cfg.metaStandard.
+ * user: shopper details known at this moment (Tracking::eventUser()), when they are newer than the page
  * data: { value, items: [{ id, name, price, quantity, variant }], order_id, search_term, category, method }
  */
 
-window.hsTrack = function (name, data, eventId) {
+window.hsTrack = function (name, data, eventId, user) {
     const cfg = window.HS_TRACKING;
     if (!cfg) return;
     data = data || {};
@@ -17,8 +18,19 @@ window.hsTrack = function (name, data, eventId) {
 
     const names = (cfg.events || {})[name];
     if (!names) return;
+    // An order is reported once per browser: opening the thank-you page again days later must not count a second
+    // sale (ad platforms only drop a repeated event id for about two days).
+    if (eventId && (name === 'Purchase' || name === 'OrderPlaced')) {
+        try {
+            const key = 'hs-sent-' + eventId;
+            if (localStorage.getItem(key)) return;
+            localStorage.setItem(key, '1');
+        } catch { /* storage blocked: send it */ }
+    }
     const [metaName, gaName, ttBase] = names;
     const hasValue = data.value !== undefined && data.value !== null;
+
+    if (cfg.zaraz) { sendToZaraz(cfg, name, data, eventId, (user || {}).zaraz); return; }
 
     if (cfg.meta && window.fbq && metaName) {
         const params = { content_type: 'product', content_ids: items.map((i) => i.id), contents: items.map((i) => ({ id: i.id, quantity: i.quantity, item_price: i.price })) };
@@ -32,6 +44,9 @@ window.hsTrack = function (name, data, eventId) {
         window.fbq((cfg.metaStandard || []).includes(metaName) ? 'track' : 'trackCustom', metaName, params, { eventID: eventId });
     }
 
+    if (user && user.google && window.gtag) window.gtag('set', 'user_data', user.google);
+    if (user && cfg.gtm && window.dataLayer) window.dataLayer.push({ ...(user.google && { user_data: user.google }), ...(user.meta && { meta_user_data: user.meta }) });
+
     if (gaName) {
         const gaParams = { items: items.map((i, n) => ({ item_id: i.id, item_name: i.name, item_variant: i.variant, price: i.price, quantity: i.quantity, index: n, item_list_name: data.category })) };
         if (hasValue) { gaParams.value = data.value; gaParams.currency = currency; }
@@ -44,7 +59,13 @@ window.hsTrack = function (name, data, eventId) {
         if (cfg.ga4 && window.gtag && (name !== 'Purchase' || cfg.ga4Purchase !== false)) window.gtag('event', gaName, gaParams);
         if (cfg.gtm && window.dataLayer) {
             window.dataLayer.push({ ecommerce: null });
-            window.dataLayer.push({ event: gaName, event_id: eventId, ecommerce: gaParams });
+            // The same facts also flat: a server container's Meta tag reads them there, not inside "ecommerce".
+            // Always written (undefined when absent), so a value never stays behind for the next event.
+            window.dataLayer.push({
+                event: gaName, event_id: eventId, meta_event: metaName || gaName,
+                value: gaParams.value, currency: gaParams.currency, transaction_id: gaParams.transaction_id,
+                ecommerce: gaParams,
+            });
         }
     }
 
@@ -63,6 +84,24 @@ window.hsTrack = function (name, data, eventId) {
     }
 };
 
+// Cloudflare Zaraz (server mode "zaraz"): one call to the shop's own domain; Cloudflare tells the platforms.
+// Zaraz may still be loading when the first event comes, so it is given a few seconds.
+function sendToZaraz(cfg, name, data, eventId, user, tries = 20) {
+    if (!window.zaraz || !window.zaraz.track) {
+        if (tries > 0) setTimeout(() => sendToZaraz(cfg, name, data, eventId, user, tries - 1), 250);
+        return;
+    }
+    const products = (data.items || []).map((i) => ({ product_id: i.id, sku: i.id, name: i.name, variant: i.variant, price: i.price, quantity: i.quantity || 1 }));
+    const params = { event_id: eventId, currency: cfg.currency || 'BDT' };
+    if (data.value !== undefined && data.value !== null) { params.value = data.value; params.total = data.value; }
+    if (data.order_id) params.order_id = data.order_id;
+    if (data.search_term) params.query = data.search_term;
+    if (data.category || data.method) params.category = data.category || data.method;
+    Object.assign(params, cfg.zarazBase || {}, window.HS_ZARAZ_USER || {}, user || {}); // hashed by Zaraz for Meta
+    if (cfg.zaraz[name] && window.zaraz.ecommerce) window.zaraz.ecommerce(cfg.zaraz[name], { ...params, products });
+    else window.zaraz.track(name, params); // flat values only; Zaraz shows this name in every tool, GA4 too
+}
+
 // An event that begins in the browser: the shop's server names the product and its price, sends
 // its own copy, and answers with the event to fire here (same id). body: { name, product, method, event_id }
 window.hsShopEvent = (body, fireFirst = false) => {
@@ -74,7 +113,7 @@ window.hsShopEvent = (body, fireFirst = false) => {
         headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '' },
         body: JSON.stringify(body),
     }).then((r) => (r.ok ? r.json() : null)).then((d) => {
-        if (!fireFirst && d && d.track) window.hsTrack(d.track.name, d.track.data, d.track.eventId);
+        if (!fireFirst && d && d.track) window.hsTrack(d.track.name, d.track.data, d.track.eventId, d.track.user);
     }).catch(() => {});
 };
 
@@ -90,7 +129,7 @@ document.addEventListener('click', (e) => {
 // Events sent from Livewire components: $this->dispatch('hs-track', name: ..., data: ..., eventId: ...)
 window.addEventListener('hs-track', (e) => {
     const d = e.detail || {};
-    window.hsTrack(d.name, d.data, d.eventId);
+    window.hsTrack(d.name, d.data, d.eventId, d.user);
 });
 
 // "Add To Cart" / "Buy now" on product cards (routes/web.php: cart.quick-add).
@@ -104,7 +143,7 @@ window.hsQuickAdd = async (productId, buyNow = false) => {
             body: JSON.stringify({ product: productId, buy_now: buyNow }),
         });
         const data = await res.json().catch(() => ({}));
-        if (data.track) window.hsTrack(data.track.name, data.track.data, data.track.eventId);
+        if (data.track) window.hsTrack(data.track.name, data.track.data, data.track.eventId, data.track.user);
         if (data.count !== undefined) {
             window.dispatchEvent(new CustomEvent('cart-updated', { detail: { count: data.count, subtotal: data.subtotal_formatted } }));
         }

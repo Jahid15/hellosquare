@@ -52,6 +52,15 @@ Use each platform's **test event code** while checking, then remove it. "Purchas
 real orders: cash-on-delivery when placed (or when confirmed, your choice) and online payments only
 after verification. Server-side events and their status are listed on the same page.
 
+### Who sends the server-side events (one choice, Settings → Tracking & pixels)
+
+| Choice | Who sends | Cost | Good to know |
+|---|---|---|---|
+| Built in (default) | the shop's own server | free | full matching details, refunds, "Purchase when staff confirm", a log with resend |
+| Built in + Cloudflare | the same; Google's scripts load from your domain | free | the domain must be on Cloudflare; helps Google only |
+| Cloudflare Zaraz | Cloudflare | free up to 1,000,000 events a month | set up the tools in Cloudflare; refunds and later-confirmed sales go from the shop's server; phone/name/e-mail only if switched on |
+| Stape / own server GTM | your container | Stape: free to 10,000 requests a month, then about $20 | set up the tags in the container; Meta: event name from `meta_event`, user data from `meta_user_data`, page views from `hs_page_view`. GA4: add `server_container_url` to the Google Analytics tag in the data stream's tag settings, else page views go straight to Google |
+
 ### What is reported, and to whom
 
 One list in code (`App\Domain\Tracking\Tracking::EVENTS`) names every shop event on each platform. The browser

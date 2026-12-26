@@ -4,6 +4,7 @@ namespace App\Livewire\Storefront;
 
 use App\Domain\Fraud\RiskDecision;
 use App\Domain\Orders\Models\Order;
+use App\Domain\Orders\OrderPageAccess;
 use App\Domain\Payments\Gateways\PaymentException;
 use App\Domain\Payments\Models\Payment;
 use App\Domain\Payments\PaymentManager;
@@ -32,8 +33,8 @@ class OrderPayment extends Component
 
     public function mount(string $orderNumber, string $secret): void
     {
-        $order = Order::query()->where('order_number', $orderNumber)->first();
-        abort_unless($order && $secret !== '' && hash_equals($order->tracking_key, $secret), 404);
+        $order = OrderPageAccess::order($orderNumber, $secret);
+        abort_unless($order !== null, 404);
         $this->orderId = $order->id;
     }
 

@@ -41,9 +41,8 @@ class TrackEventController extends Controller
             return response()->json(['track' => null]);
         }
 
-        return response()->json(['track' => Tracking::shopEvent('AddToWishlist', [
-            'value' => round($product->price / 100, 2),
-            'items' => [Tracking::item(Tracking::itemIdFor($product), $product->name, $product->price)],
-        ])]);
+        $item = Tracking::viewItem($product);
+
+        return response()->json(['track' => Tracking::shopEvent('AddToWishlist', ['value' => $item['price'], 'items' => [$item]])]);
     }
 }

@@ -209,3 +209,60 @@ it('remembers Google’s newer ad click ids next to gclid (TRK-076)', function (
     $this->get('/products/honey?gbraid=GB-123&wbraid=WB-456&utm_source=google')->assertOk();
     expect(session('utm'))->toMatchArray(['gbraid' => 'GB-123', 'wbraid' => 'WB-456', 'utm_source' => 'google']);
 });
+
+it('reports a product with sizes by the ids the product feed lists (TRK-077)', function () {
+    adsLive();
+    $oil = Product::query()->create(['type' => 'variable', 'name' => 'Oil', 'slug' => 'oil', 'sku' => 'OIL', 'price' => 32000, 'status' => 'active', 'published_at' => now()->subDay()]);
+    $sold = $oil->variants()->create(['title' => '1 L', 'sku' => 'OIL-1', 'price' => 32000, 'is_active' => true, 'position' => 1]);
+    $open = $oil->variants()->create(['title' => '2 L', 'sku' => 'OIL-2', 'price' => 62000, 'is_active' => true, 'position' => 2]);
+    $large = $oil->variants()->create(['title' => '5 L', 'sku' => 'OIL-5', 'price' => 150000, 'is_active' => true, 'position' => 3]);
+    $open->forceFill(['stock' => 4])->save();
+    $large->forceFill(['stock' => 4])->save();
+
+    // The page opens with the first size in stock: that size and its price are reported.
+    $this->get('/products/oil')->assertOk();
+    expect(metaEvents()['ViewContent']['custom_data'])->toMatchArray(['content_ids' => ['OIL-2'], 'value' => 620])
+        ->and(tiktokEvents()['ViewContent']['properties']['contents'][0]['content_id'])->toBe('OIL-2');
+
+    // An ad for one size opens that size.
+    $this->get('/products/oil?variant='.$large->id)->assertOk();
+    expect(metaEvents()['ViewContent']['custom_data'])->toMatchArray(['content_ids' => ['OIL-5'], 'value' => 1500]);
+
+    $this->get('/shop')->assertOk();
+    expect(metaEvents()['ViewCategory']['custom_data']['content_ids'])->toContain('OIL-2')->not->toContain('OIL');
+    expect($this->postJson('/shop-event', ['name' => 'AddToWishlist', 'product' => $oil->id])->json('track.data.items.0.id'))->toBe('OIL-2');
+});
+
+it('never gives an order page’s secret key to an ad platform, and keeps the page open for the shopper (TRK-078)', function () {
+    adsLive();
+    settings()->set('tracking.meta_capi_pageview', true);
+    $order = app(PlaceOrder::class)->handle(new OrderRequest(
+        checkoutToken: (string) Str::uuid(),
+        items: [['product_id' => $this->product->id, 'variant_id' => null, 'quantity' => 1]],
+        name: 'Rahim Uddin', phone: '01712345678', address: 'House 1, Road 1', districtId: $this->dhaka->id, thanaId: null,
+    ));
+    $thanks = route('orders.thanks', ['order' => $order->order_number]);
+    $this->get($thanks)->assertNotFound();
+    $this->get($thanks.'?key=wrong')->assertNotFound();
+
+    $page = $this->get($thanks.'?key='.$order->tracking_key)->assertOk()->getContent();
+    // Taken out of the address before the first pixel line.
+    expect(strpos($page, "searchParams.delete('key')"))->toBeLessThan(strpos($page, 'fbevents.js'));
+
+    $pay = route('orders.pay', ['order' => $order->order_number]);
+    $this->get($pay.'?key='.$order->tracking_key.'&result=failed', ['referer' => $thanks.'?key='.$order->tracking_key])->assertOk();
+    expect(metaEvents()['AddPaymentInfo']['custom_data'])->toMatchArray(['order_id' => $order->order_number, 'content_ids' => ['HNY-1']])
+        ->and(metaEvents()['AddPaymentInfo']['event_source_url'])->toBe($pay.'?result=failed')
+        ->and(metaEvents()['AddPaymentInfo']['referrer_url'])->toBe($thanks);
+    foreach (Http::recorded() as [$request]) {
+        expect($request->body())->not->toContain($order->tracking_key);
+    }
+
+    // The same browser can reload without the key; a wrong key or another browser cannot.
+    $this->get($thanks)->assertOk();
+    $this->get($pay)->assertOk();
+    $this->get($thanks.'?key=wrong')->assertNotFound();
+    $this->flushSession();
+    $this->get($thanks)->assertNotFound();
+    $this->get($pay)->assertNotFound();
+});

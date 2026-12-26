@@ -9,6 +9,9 @@ namespace App\Domain\Tracking;
  *                (default; free; needs nothing else),
  *  - cloudflare  the same, plus Google's scripts are loaded through the shop's own domain with
  *                Cloudflare's free "Google tag gateway" (fewer events lost to ad blockers),
+ *  - zaraz       Cloudflare Zaraz sends: the browser tells Zaraz on the shop's own domain, and
+ *                Cloudflare's servers tell Meta, TikTok and Google (tools are set up in Cloudflare);
+ *                the shop loads no pixels and sends nothing itself,
  *  - sgtm        a server-side Google Tag Manager container (Stape or self-hosted) does the
  *                sending: the shop loads GTM from it, fills the dataLayer and sends nothing itself,
  *  - off         browser pixels only.
@@ -21,11 +24,13 @@ final class ServerMode
 
     public const CLOUDFLARE = 'cloudflare';
 
+    public const ZARAZ = 'zaraz';
+
     public const SGTM = 'sgtm';
 
     public const OFF = 'off';
 
-    public const ALL = [self::BUILTIN, self::CLOUDFLARE, self::SGTM, self::OFF];
+    public const ALL = [self::BUILTIN, self::CLOUDFLARE, self::ZARAZ, self::SGTM, self::OFF];
 
     public static function current(): string
     {
@@ -38,6 +43,18 @@ final class ServerMode
     public static function sendsDirect(): bool
     {
         return in_array(self::current(), [self::BUILTIN, self::CLOUDFLARE], true);
+    }
+
+    /** Cloudflare Zaraz is the only sender: no pixels in the page, no sending from the shop's server. */
+    public static function usesZaraz(): bool
+    {
+        return self::current() === self::ZARAZ;
+    }
+
+    /** Zaraz or a server GTM container: they send what the browser tells them, and hear of nothing else. */
+    public static function browserReports(): bool
+    {
+        return in_array(self::current(), [self::ZARAZ, self::SGTM], true);
     }
 
     /** Cloudflare Google tag gateway: the path on the shop's own domain, e.g. "/metrics" (manual setup only). */
@@ -73,17 +90,27 @@ final class ServerMode
         return 'https://www.googletagmanager.com/gtm.js?id=';
     }
 
-    /** Where the browser loads the Google tag (GA4 / Google Ads) from. */
-    public static function gtagScript(string $tagId): string
+    /**
+     * The list the Google tag reads its events from. Beside Tag Manager it gets its own: Tag Manager
+     * would take every gtag event as one more event of its own, with the details (and id) of the one before.
+     */
+    public static function gtagLayer(bool $withTagManager): string
     {
+        return $withTagManager && (self::containerUrl() || ! self::gatewayPath()) ? 'hsGtag' : 'dataLayer';
+    }
+
+    /** Where the browser loads the Google tag (GA4 / Google Ads) from. */
+    public static function gtagScript(string $tagId, string $layer = 'dataLayer'): string
+    {
+        $l = $layer === 'dataLayer' ? '' : '&l='.$layer;
         if ($url = self::containerUrl()) {
-            return $url.'/gtag/js?id='.$tagId;
+            return $url.'/gtag/js?id='.$tagId.$l;
         }
         if ($path = self::gatewayPath()) {
             return $path.'/'; // the gateway already knows the tag ID (set in Cloudflare)
         }
 
-        return 'https://www.googletagmanager.com/gtag/js?id='.$tagId;
+        return 'https://www.googletagmanager.com/gtag/js?id='.$tagId.$l;
     }
 
     public static function cleanPath(string $path): ?string

@@ -103,6 +103,30 @@ final class MetaUserData
     }
 
     /**
+     * The same details not hashed, for Cloudflare Zaraz, which hashes them itself before sending.
+     *
+     * @param  array<string, mixed>  $p  phone, name, email, district_id, customer_id
+     * @return array<string, string>
+     */
+    public static function plain(array $p): array
+    {
+        [$first, $last] = self::nameParts(isset($p['name']) ? (string) $p['name'] : null);
+        $district = ! empty($p['district_id']) ? District::query()->find((int) $p['district_id'], ['id', 'name', 'division_id']) : null;
+        $division = $district ? DB::table('divisions')->where('id', $district->division_id)->value('name') : null;
+
+        return array_filter([
+            'ph' => Tracking::metaPhone(isset($p['phone']) ? (string) $p['phone'] : null),
+            'em' => isset($p['email']) ? mb_strtolower(trim((string) $p['email'])) : null,
+            'fn' => $first[0] ?? null,
+            'ln' => $last,
+            'ct' => self::token($district?->name),
+            'st' => self::token(is_string($division) ? $division : null),
+            'country' => 'bd',
+            'external_id' => ! empty($p['customer_id']) ? (string) $p['customer_id'] : null,
+        ]);
+    }
+
+    /**
      * What we know about this visitor: the signed-in shopper, else what they typed at checkout
      * (remembered in their session by Tracking::remember()).
      *

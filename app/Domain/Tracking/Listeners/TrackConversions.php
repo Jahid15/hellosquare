@@ -26,7 +26,11 @@ class TrackConversions
         match (true) {
             $event instanceof RefundIssued => $this->tracker->refund($event->order, $event->amount, $event->refundRef),
             $event instanceof OrderStatusChanged => $event->to === OrderStatus::Confirmed && PurchaseRules::trigger() === 'confirmed' && PurchaseRules::qualifies($event->order->fresh())
-                ? $this->tracker->purchase($event->order->fresh()) : null,
+                // Paid in full online: the shopper comes back to the thank-you page, which reports it.
+                ? $this->tracker->purchase($event->order->fresh(), late: $event->order->fresh()->paid_amount < $event->order->total) : null,
+            // A payment staff checked by hand: the shopper is gone by then.
+            $event instanceof PaymentReceived => PurchaseRules::qualifies($event->order->fresh())
+                ? $this->tracker->purchase($event->order->fresh(), late: $event->payment->reviewed_by !== null) : null,
             default => PurchaseRules::qualifies($event->order->fresh()) ? $this->tracker->purchase($event->order->fresh()) : null,
         };
     }

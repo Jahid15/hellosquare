@@ -1,0 +1,11 @@
+{
+    "slug": "print-pack",
+    "name": "More invoice and sticker designs",
+    "tier": "free",
+    "version": "1.0.1",
+    "license": "AGPL-3.0-only",
+    "description": "11 more invoice designs and 15 more parcel sticker designs for every printer and label size.",
+    "namespace": "HelloSquare\\Addons\\PrintPack\\",
+    "provider": "HelloSquare\\Addons\\PrintPack\\PrintPackServiceProvider",
+    "requires": ">=1.1.0"
+}

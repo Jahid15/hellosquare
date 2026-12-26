@@ -2,7 +2,10 @@
 <x-layouts.store :title="__('Thank you for your order')" noindex>
     {{-- No Purchase for orders from a landing page whose tracking is off (tracking_context.tracking_off). --}}
     @if (\App\Domain\Tracking\PurchaseRules::qualifies($order) && empty($order->tracking_context['tracking_off']))
+        @if (! \App\Domain\Tracking\ServerTracker::alreadyReported($order))
+        @if (\App\Domain\Tracking\Tracking::active() && \App\Domain\Tracking\ServerMode::usesZaraz())<script>window.HS_ZARAZ_USER = @json(\App\Domain\Tracking\Tracking::zarazUser($order));</script>@endif
         <x-tracking.event name="Purchase" :data="\App\Domain\Tracking\Tracking::orderData($order)" :event-id="\App\Domain\Tracking\Tracking::purchaseEventId($order)" />
+        @endif
     @elseif (empty($order->tracking_context['tracking_off']) && ! $order->status->isVoid())
         {{-- Waiting for staff to confirm, or for a payment: not a Purchase yet. A separate event says an order came in. --}}
         <x-tracking.event name="OrderPlaced" :data="\App\Domain\Tracking\Tracking::orderData($order)" :event-id="'placed.'.$order->order_number" />

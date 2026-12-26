@@ -107,8 +107,7 @@ HelloSquare is free, but running a shop well takes time. The author's team offer
 - **Advanced tracking setup**: server-side tracking through Cloudflare or a tag server, so fewer sales are
   lost to ad blockers and your ads learn faster.
 - **Custom changes**: your own design, features and integrations.
-- **Pro add-ons**: office phone (PBX) calling, premium landing-page and invoice/sticker packs, and more.
-  We add them to your shop for you.
+- **Office phone setup**: the calling feature is free; we connect your VoIP number or PBX for you.
 - **Care plan**: updates, backups and help when something breaks.
 
 **Contact (Bangla or English):**

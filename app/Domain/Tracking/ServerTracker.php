@@ -20,13 +20,14 @@ use Illuminate\Database\UniqueConstraintViolationException;
  */
 class ServerTracker
 {
-    public function purchase(Order $order): void
+    /** @param  bool  $late  reported now because the browser cannot (staff approved the sale later) */
+    public function purchase(Order $order, bool $late = false): void
     {
         $order->loadMissing('items', 'customer');
         $eventId = Tracking::purchaseEventId($order);
 
         foreach (['meta', 'ga4', 'tiktok'] as $platform) {
-            if (! Tracking::serverEnabled($platform)) {
+            if (! Tracking::serverEnabled($platform, $late)) {
                 continue;
             }
             $payload = match ($platform) {
@@ -38,14 +39,25 @@ class ServerTracker
         }
     }
 
+    /**
+     * With Zaraz or a server GTM container the browser reports the sale. When this server already did
+     * (staff approved it), the thank-you page must not report it a second time.
+     */
+    public static function alreadyReported(Order $order): bool
+    {
+        return ServerMode::browserReports()
+            && TrackingEvent::query()->where('order_id', $order->id)->where('event_name', 'Purchase')->where('status', '!=', 'skipped')->exists();
+    }
+
     public function refund(Order $order, int $amount, string $refundRef): void
     {
         // GA4 has a standard refund event. Meta has none: a custom "Refund" event lets the owner
         // see refunds in Events Manager and build reports/audiences (it never changes Purchase).
-        if (Tracking::serverEnabled('ga4')) {
+        // No browser is there when money goes back, so this server reports it in every mode but "off".
+        if (Tracking::serverEnabled('ga4', late: true)) {
             $this->queue('ga4', 'Refund', 'refund.'.$refundRef, $order, $this->ga4Event($order, 'refund', $amount));
         }
-        if (Tracking::serverEnabled('meta')) {
+        if (Tracking::serverEnabled('meta', late: true)) {
             $order->loadMissing('items', 'customer');
             $this->queue('meta', 'Refund', 'refund.'.$refundRef, $order, $this->metaPayload([
                 'event_name' => 'Refund',
@@ -77,15 +89,15 @@ class ServerTracker
             return;
         }
         $items = array_values(array_filter((array) ($data['items'] ?? []), 'is_array'));
-        $url = request()->isMethod('GET') ? request()->fullUrl() : (string) request()->headers->get('referer', url('/'));
+        [$url, $referrer] = Tracking::pageUrls();
 
         SendMetaEvent::dispatch(array_filter([
             'event_name' => $name,
             'event_time' => now()->timestamp,
             'event_id' => $eventId,
             'action_source' => 'website',
-            'event_source_url' => mb_substr($url, 0, 1000),
-            'referrer_url' => request()->isMethod('GET') ? mb_substr((string) request()->headers->get('referer'), 0, 1000) : null,
+            'event_source_url' => $url,
+            'referrer_url' => $referrer,
             'user_data' => MetaUserData::forVisitor(),
             'custom_data' => array_filter([
                 'currency' => 'BDT',
@@ -115,7 +127,7 @@ class ServerTracker
             return;
         }
         $items = array_values(array_filter((array) ($data['items'] ?? []), 'is_array'));
-        $get = request()->isMethod('GET');
+        [$url, $referrer] = Tracking::pageUrls();
 
         SendTikTokEvent::dispatch([
             'event' => $tiktokName,
@@ -123,8 +135,8 @@ class ServerTracker
             'event_id' => $eventId,
             'user' => GoogleUserData::forTikTok(),
             'page' => array_filter([
-                'url' => mb_substr($get ? request()->fullUrl() : (string) request()->headers->get('referer', url('/')), 0, 1000),
-                'referrer' => $get ? (mb_substr((string) request()->headers->get('referer'), 0, 1000) ?: null) : null,
+                'url' => $url,
+                'referrer' => $referrer,
             ]),
             'properties' => array_filter([
                 'currency' => 'BDT',
@@ -226,6 +238,8 @@ class ServerTracker
             'timestamp_micros' => $isPurchase && $placedAt->gt(now()->subHours(70)) ? $placedAt->getTimestamp() * 1000000 : null,
             'ip_override' => $isPurchase ? ($ctx['ip'] ?? null) : null,
             'user_agent' => $isPurchase ? ($ctx['user_agent'] ?? null) : null,
+            // Hashed buyer (Google's "user-provided data"), used when the owner switched it on in GA4.
+            'user_data' => $isPurchase ? (GoogleUserData::forOrder($order) ?: null) : null,
         ], fn ($v) => $v !== null) + [
             'consent' => ['ad_user_data' => 'GRANTED', 'ad_personalization' => 'GRANTED'],
             'events' => [[
@@ -238,13 +252,13 @@ class ServerTracker
                     'shipping' => $name === 'purchase' ? round($order->delivery_charge / 100, 2) : null,
                     'coupon' => $order->coupon_code,
                     'engagement_time_msec' => 1,
-                    'items' => $order->items->map(fn ($i) => [
+                    'items' => $order->items->map(fn ($i) => array_filter([
                         'item_id' => Tracking::itemId($i->product_id, $i->product_variant_id, $i->sku),
                         'item_name' => $i->name,
-                        'item_variant' => $i->variant_title,
+                        'item_variant' => $i->variant_title, // Google refuses an empty one
                         'price' => round($i->unit_price / 100, 2),
                         'quantity' => $i->quantity,
-                    ])->values()->all(),
+                    ], fn ($v) => $v !== null))->values()->all(),
                 ], fn ($v) => $v !== null),
             ]],
         ];

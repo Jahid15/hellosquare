@@ -1,0 +1,11 @@
+{
+    "slug": "landing-pack",
+    "name": "More landing-page templates",
+    "tier": "free",
+    "version": "1.1.0",
+    "license": "AGPL-3.0-only",
+    "description": "Designed landing-page templates for health, fashion, gadget, beauty and story-style products.",
+    "namespace": "HelloSquare\\Addons\\LandingPack\\",
+    "provider": "HelloSquare\\Addons\\LandingPack\\LandingPackServiceProvider",
+    "requires": ">=1.2.0"
+}

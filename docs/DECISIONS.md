@@ -321,6 +321,16 @@ one call, owned by whoever answers. Optional call records from the PBX (`POST /w
 by `call_id`, matched by our `X-HS-Call-Id` header) add desk-phone calls and recordings. Permissions: `phone.use`,
 `calls.view-all`, `phone.manage`; recordings are opened through a permission check and audit-logged. Off by
 default. Not built: server-started click-to-call, transfer, ring groups/queues from the admin, call-count filters.
+Update 2026-12-25 (asked by owner): ordinary IP numbers (096…, SIP over UDP) work too, through a small Node **phone
+bridge** in the add-on (WebSocket/WebRTC on one side, SIP/UDP + G.711 RTP on the other). The browser still signs in
+itself, so the bridge never holds a password; it is fixed to one phone company and hangs up when the browser goes away.
+The core's `Permissions-Policy` blocked the microphone on every page, which stopped every real call; add-ons now ask
+for it with `Hooks::microphone()`, and it opens on admin pages only, for staff with a line.
+An IP number and a PBX are two separate connections with their own settings (they used to overwrite each other); every
+staff line says which one it uses, so both can run at once. The bridge has to be in Bangladesh: the tested company did
+not answer our server abroad. Calls can be recorded (off by default, counts from the next call): the browser mixes both
+voices and sends them to the private disk during the call, so it works for both connections. Recordings are pruned
+after a chosen time and can be deleted with select-all; the call history stays.
 
 **D-058 — Server-side tracking: the shop's own server is the default sender; Cloudflare and Stape are choices** (2026-12-14, asked by owner)
 Owner asked whether Stape ($20/month) or "free server-side tracking with Cloudflare" is needed. Researched
@@ -392,6 +402,8 @@ and the private repository. First split: the office phone (D-057), five designed
 fashion, gadget, beauty, story) and 26 invoice/sticker designs became Pro add-ons. Everything a single shop needs
 to take and deliver orders stays free, including fraud checks, courier booking, payments, server-side tracking and
 the EcomDrive connector. Free in the core: 5 landing templates, 4 invoice and 5 sticker designs.
+Update 2026-12-26 (asked by owner): the office phone, the landing templates and the print designs are free now and ship
+in `addons/`. An add-on found in both folders is loaded from `addons/`, so a shop that had an older copy keeps working.
 
 **D-063 — Public demo: shared admin / admin login, risky actions view-only, data reset every few hours** (2026-12-16, asked by owner)
 The README links a demo shop and its admin with the login `admin` / `admin`. It runs as its own copy (own folder,
@@ -435,6 +447,19 @@ refuses every action of it. What remains possible: a design can make its own two
 form still shows), and words on the page are the owner's responsibility. Animations and slideshows are run by the shop's own small
 script (`data-animate`), not by the design. A file with problems is not saved; the owner gets the list in plain words
 and a ready message to send to their AI.
+
+**D-065 — Cloudflare Zaraz is a server mode of its own** (2026-12-26, asked by owner; changes "Not built" in D-058)
+`tracking.server_mode = zaraz`: the shop loads no pixels and sends nothing; `hsTrack` gives each event to Zaraz with the
+shop's event id, and Cloudflare tells Meta, TikTok and GA4. Pixel ids and tokens are kept in Cloudflare. Zaraz hashes
+shopper details for Meta but passes them to Google as plain text, so phone, name and e-mail are given to it only when the
+owner switches that on (`tracking.zaraz_details`, off by default; only without a Google tool in Zaraz).
+Limits, shown in the settings: 1,000,000 free events a month, then it stops until the next month or costs $5 per extra
+million; Zaraz's own names for four events in Meta and the shop's names for five events in GA4. Refunds, and sales staff
+confirm later, are sent from the shop's server in the Zaraz and server container modes too (the pixel ids and tokens must
+be filled in). The built-in way stays the default.
+
+Beside Tag Manager the Google tag reads its own list (`hsGtag`), not `dataLayer`: Tag Manager takes every gtag event as
+one more event, with the id of the event before it.
 
 **D-066 — The software credit stands in several open places; no lock** (2026-12-26, asked by owner)
 The credit reads "Powered by HelloSquare, by Jahid Sinha"; the copyright line keeps the full legal name. It stands in the

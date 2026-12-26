@@ -6,7 +6,7 @@
     @if ($products->count() > 0 && (int) request('page', 1) === 1)
         <x-tracking.event name="ViewCategory" :data="[
             'category' => $title,
-            'items' => collect($products->items())->take(10)->map(fn ($p) => \App\Domain\Tracking\Tracking::item(\App\Domain\Tracking\Tracking::itemIdFor($p), $p->name, $p->price))->values()->all(),
+            'items' => collect($products->items())->take(10)->map(fn ($p) => \App\Domain\Tracking\Tracking::viewItem($p))->values()->all(),
         ]" />
     @endif
     <x-slot:head>

@@ -229,6 +229,7 @@ it('shows the thank-you page only with the secret key', function () {
     $order = app(PlaceOrder::class)->handle(orderRequest([['product_id' => $product->id, 'variant_id' => null, 'quantity' => 1]]));
 
     $this->get(route('orders.thanks', ['order' => $order->order_number, 'key' => $order->tracking_key]))->assertOk()->assertSee($order->order_number);
+    $this->flushSession(); // someone else's browser; the shopper's own may reload without the key (TRK-078)
     $this->get(route('orders.thanks', ['order' => $order->order_number]))->assertNotFound();
     $this->get(route('orders.thanks', ['order' => $order->order_number, 'key' => 'wrong']))->assertNotFound();
 });

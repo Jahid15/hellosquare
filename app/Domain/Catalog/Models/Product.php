@@ -300,6 +300,19 @@ class Product extends Model
         return $this->type === ProductType::Variable;
     }
 
+    /** The variant a product page opens with: the asked one, else the first in stock, else the first (null = no variants). */
+    public function defaultVariant(int $requestedId = 0): ?ProductVariant
+    {
+        if (! $this->isVariable()) {
+            return null;
+        }
+        $variants = $this->variants->filter(fn (ProductVariant $v) => $v->is_active !== false);
+
+        return ($requestedId ? $variants->firstWhere('id', $requestedId) : null)
+            ?? $variants->first(fn (ProductVariant $v) => $this->sellsWithoutStock() || $v->stock > 0)
+            ?? $variants->first();
+    }
+
     public function isBundle(): bool
     {
         return $this->type === ProductType::Bundle;

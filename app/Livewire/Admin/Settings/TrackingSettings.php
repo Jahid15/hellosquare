@@ -63,6 +63,9 @@ class TrackingSettings extends Component
     /** Cloudflare Google tag gateway: the path chosen in Cloudflare, e.g. /metrics (empty = Cloudflare changes the scripts itself). */
     public string $gatewayPath = '';
 
+    /** Cloudflare Zaraz: give it the shopper's phone, name and e-mail for Meta (not when a Google tool is on in Zaraz). */
+    public bool $zarazDetails = false;
+
     /** Server GTM container address (Stape or self-hosted), e.g. https://ss.myshop.com */
     public string $sgtmUrl = '';
 
@@ -84,6 +87,7 @@ class TrackingSettings extends Component
         $this->serverMode = ServerMode::current();
         $this->gatewayPath = (string) $s->get('tracking.gateway_path', '');
         $this->sgtmUrl = (string) $s->get('tracking.sgtm_url', '');
+        $this->zarazDetails = (bool) $s->get('tracking.zaraz_details', false);
         $this->tiktokAll = (bool) $s->get('tracking.tiktok_events_all', true);
         $this->metaCapiAll = (bool) $s->get('tracking.meta_capi_all_events', true);
         $this->metaCapiPageView = (bool) $s->get('tracking.meta_capi_pageview', false);
@@ -96,7 +100,7 @@ class TrackingSettings extends Component
         foreach (self::FIELDS as $key => [$label, $secret, $regex]) {
             $rules['values.'.$key] = $regex ? ['nullable', 'string', 'max:500', 'regex:'.$regex] : ['nullable', 'string', 'max:500'];
         }
-        $rules += ['serverMode' => ['required', Rule::in(ServerMode::ALL)], 'tiktokAll' => ['boolean'], 'gatewayPath' => ['nullable', 'string', 'max:60'], 'sgtmUrl' => ['nullable', 'string', 'max:255']];
+        $rules += ['serverMode' => ['required', Rule::in(ServerMode::ALL)], 'tiktokAll' => ['boolean'], 'zarazDetails' => ['boolean'], 'gatewayPath' => ['nullable', 'string', 'max:60'], 'sgtmUrl' => ['nullable', 'string', 'max:255']];
         $this->values = array_map(fn ($v) => trim((string) $v), $this->values);
         $this->gatewayPath = trim($this->gatewayPath);
         $this->sgtmUrl = trim($this->sgtmUrl);
@@ -132,6 +136,7 @@ class TrackingSettings extends Component
         $s->set('tracking.server_mode', $this->serverMode);
         $s->set('tracking.gateway_path', $this->gatewayPath === '' ? null : ServerMode::cleanPath($this->gatewayPath));
         $s->set('tracking.sgtm_url', $this->sgtmUrl === '' ? null : ServerMode::cleanUrl($this->sgtmUrl));
+        $s->set('tracking.zaraz_details', $this->zarazDetails);
         $s->set('tracking.tiktok_events_all', $this->tiktokAll);
         $this->gatewayPath = (string) $s->get('tracking.gateway_path', '');
         $this->sgtmUrl = (string) $s->get('tracking.sgtm_url', '');

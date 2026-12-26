@@ -16,7 +16,7 @@
 | 7. Courier integration | ✅ Done — PR #6 (198 Pest tests); Carrybee waits for official docs |
 | 8. Payment gateways | ✅ Done — PR #7 (212 Pest + 8 Playwright tests); real gateways untested without sandbox credentials |
 | 9. SMS notifications | ✅ Done — PR #8 (218 Pest tests); needs real Bulk SMS BD test (R3) |
-| 10. Advertising & analytics tracking | ✅ Done — PR #9 (230 Pest + 8 Playwright tests); real pixels untested without owner IDs/tokens |
+| 10. Advertising & analytics tracking | ✅ Done — PR #9 (230 Pest + 8 Playwright tests); Meta checked with a real test pixel 2026-12-26; Google and TikTok still untested with real accounts |
 | 11. Reviews, CMS, SEO, order tracking | ✅ Done — PR #10 (254 Pest + 14 Playwright tests) |
 | 12. AI product recommendations (optional) | ✅ Done — PR #11 (263 Pest + 14 Playwright tests); real Claude/OpenAI calls untested without an owner API key |
 | 13. Security hardening, performance, full testing | ✅ Done — PR #12 (271 Pest + 22 Playwright tests); real-VPS load test pending |
@@ -51,13 +51,14 @@
   a phone button on every admin page; Call buttons dial through the PBX; incoming calls show the caller's orders;
   every call is saved (attempts + note on the order, talk time timed by the server, recordings); Calls page with
   missed → call back. Works with any WebRTC PBX. Tried with the demo phone
-  only (no real PBX yet). Now a Pro add-on (guide in the add-on).
+  first; since 2026-12-25 also with a real IP number through the add-on's phone bridge. A free
+  add-on that ships in `addons/phone` (guide there). An incoming call through an IP number is not tried yet.
 - Local, on `feature/admin-redesign` (not committed yet): **server-side tracking choice** (D-058): Settings →
   Tracking → Built in (default) / Built in + Cloudflare Google tag gateway / Stape or own server GTM / Off; TikTok
   shop events and better GA4 purchases from the server; hashed shopper details for Google. **AI assistants and
   agents** (D-059): open ordering API `/agent/v1` + MCP `/agent/mcp` (cash on delivery, same fraud checks, "AI
   agent" badge in Orders), `/llms.txt`, Markdown product pages, AI rules in robots.txt, richer product structured
-  data. Tried locally only; no real ad accounts, Stape, Cloudflare or assistant yet. Guide: docs/guides/AI_AGENTS.md.
+  data. Meta and GA4 checked with real test accounts through all three ways; TikTok, Google Ads and an assistant not yet. Guide: docs/guides/AI_AGENTS.md.
 - Local, on `feature/admin-redesign` (not committed yet): **bKash works end to end in the sandbox** (pay, confirm,
   refund tested for real) and **no cash on delivery for low delivery success** (D-055): Fraud rules → "No cash on
   delivery below (%)"; checkout greys out COD for such numbers and asks for the bKash advance first; no order and no

@@ -4,6 +4,25 @@ All notable changes are documented here. Format: [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-26
+
+### Added
+- Office phone, free and included: call customers from the admin, incoming calls with the caller's orders, call history, missed calls and recordings, through a PBX or a VoIP number. Off until you switch it on in Settings → Phone. Tried with real outgoing calls through one VoIP company; incoming calls through a VoIP number are not tried yet.
+- 5 more landing-page templates: health, fashion, gadget, beauty and product story.
+- 11 more invoice designs and 15 more parcel sticker designs.
+- Tracking through Cloudflare Zaraz: a new choice in Settings → Tracking. Cloudflare sends the shop's events to Meta, TikTok and GA4.
+- Stape / own server container: every event carries what the container's Meta and Google tags read, and refunds and sales approved later are sent from the shop's server.
+
+### Changed
+- Products with sizes are reported by the size's own product code, the same as in the product feed, so catalogue ads can match them.
+
+### Fixed
+- The secret key in an order page's address no longer reaches the ad platforms.
+- Opening the thank-you page again later no longer reports the sale a second time.
+- Tag Manager and the Google tag together no longer count an event twice.
+- GA4: page and shop events go through your server container when you use one, and server-side purchases of products without sizes are no longer refused.
+- "Payment details added" carries the order's value and products.
+
 ## [1.4.0] - 2026-12-26
 
 ### Added

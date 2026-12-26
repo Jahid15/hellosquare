@@ -3,6 +3,7 @@
 namespace App\Domain\Tracking;
 
 use App\Domain\Customers\CustomerAccounts;
+use App\Domain\Orders\Models\Order;
 
 /**
  * What the shop knows about this visitor (signed-in shopper, or what they typed at checkout:
@@ -31,7 +32,21 @@ final class GoogleUserData
     /** @return array<string, mixed> empty when nothing is known */
     public static function forGoogle(): array
     {
-        $known = self::known();
+        return self::google(self::known());
+    }
+
+    /** @return array<string, mixed> the buyer of an order, for a purchase sent to GA4 from the server */
+    public static function forOrder(Order $order): array
+    {
+        return self::google(['phone' => $order->shipping_phone, 'name' => $order->shipping_name, 'email' => $order->customer_email]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $known
+     * @return array<string, mixed>
+     */
+    private static function google(array $known): array
+    {
         $phone = Tracking::metaPhone(isset($known['phone']) ? (string) $known['phone'] : null);
         [$first, $last] = MetaUserData::nameParts(isset($known['name']) ? (string) $known['name'] : null);
 

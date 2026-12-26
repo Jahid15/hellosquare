@@ -5,6 +5,7 @@ namespace App\Livewire\Storefront;
 use App\Domain\Fraud\OtpException;
 use App\Domain\Fraud\OtpService;
 use App\Domain\Orders\Models\Order;
+use App\Domain\Orders\OrderPageAccess;
 use App\Domain\Support\Phone;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\RateLimiter;
@@ -38,13 +39,9 @@ class TrackOrder extends Component
     public function mount(): void
     {
         $number = strtoupper(trim((string) request()->query('order', '')));
-        $key = (string) request()->query('key', '');
-        if ($number !== '' && $key !== '') {
-            $order = Order::query()->where('order_number', $number)->first(['id', 'tracking_key']);
-            if ($order && hash_equals((string) $order->tracking_key, $key)) {
-                $this->orderId = $order->id;
-                $this->stage = 'result';
-            }
+        if ($order = OrderPageAccess::order($number, (string) request()->query('key', ''))) {
+            $this->orderId = $order->id;
+            $this->stage = 'result';
         }
         $this->orderNumber = $number;
     }

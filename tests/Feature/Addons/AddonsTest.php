@@ -81,3 +81,12 @@ it('skips switched-off add-ons and folders without a valid addon.json', function
         ->and(Addon::fromFolder(base_path('tests/Fixtures')))->toBeNull()
         ->and(Addon::fromFolder(base_path('tests/Fixtures/addons/hello/src')))->toBeNull();
 });
+
+it('ships the phone, landing templates and print designs as free add-ons, with the phone off', function () {
+    foreach (['phone', 'landing-pack', 'print-pack'] as $slug) {
+        $addon = app(AddonManager::class)->get($slug);
+        expect($addon?->tier)->toBe('free', $slug)
+            ->and(realpath($addon->path))->toBe(realpath(base_path('addons/'.$slug)));
+    }
+    expect((bool) settings('phone.enabled', false))->toBeFalse();
+});
